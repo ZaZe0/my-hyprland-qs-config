@@ -1,15 +1,18 @@
 .pragma library
 function parse(s) {
-    let i = 0, note = "";
+    let i = 0, note = "", block = "";
     const clean = c => c.replace(/^[\/*\s─═]+|[\s─═*\/]+$/g, "");
     function skip() {
+        let lines = 0;
         for (;;) {
-            if (/[\s,]/.test(s[i] || "")) i++;
+            if (/[\s,]/.test(s[i] || "")) { if (s[i] === "\n") lines++; i++; }
             else if (s.startsWith("//", i) || s.startsWith("/*", i)) {
                 const line = s[i + 1] === "/";
                 let e = s.indexOf(line ? "\n" : "*/", i + 2);
                 if (e < 0) e = s.length;
                 note = clean(s.slice(i + 2, e));
+                block = block && lines < 2 ? block + "\n" + note : note;
+                lines = 0;
                 i = line ? e : e + 2;
             } else return;
         }
@@ -26,15 +29,29 @@ function parse(s) {
             const obj = s[i++] === "{";
             n.kids = []; n.obj = obj;
             for (;;) {
-                note = ""; skip();
+                note = ""; block = ""; skip();
                 if (i >= s.length) throw new Error("unclosed bracket");
                 if (s[i] === (obj ? "}" : "]")) { i++; break; }
-                const above = note;
+                const above = note, full = block;
                 let key = n.kids.length;
                 if (obj) { key = str(); skip(); if (s[i++] !== ":") throw new Error("expected ':' after " + key); }
                 const c = value();
-                const m = /^[ \t]*,?[ \t]*\/\/(.*)/.exec(s.slice(i, i + 300));
-                c.key = key; c.note = m ? clean(m[1]) : above;
+                c.key = key; c.note = c.kids && (c.obj || c.kids.some(k => k.kids)) ? above : full;
+                // the comment at the end of the line, and the lines right under it
+                const eol = k => { const e = s.indexOf("\n", k); return e < 0 ? s.length : e; };
+                const m = /^[ \t]*,?[ \t]*\/\/(.*)/.exec(s.slice(i, eol(i)));
+                if (m) {
+                    const from = s.lastIndexOf("\n", c.start) + 1, indent = /^\s*/.exec(s.slice(from, c.start))[0].length;
+                    const parts = [clean(m[1])];
+                    i = eol(i);
+                    for (;;) {
+                        const more = /^([ \t]*)\/\/(.*)/.exec(s.slice(i + 1, eol(i + 1)));
+                        if (!more || more[1].length < indent + 8) break;
+                        parts.push(clean(more[2]));
+                        i = eol(i + 1);
+                    }
+                    c.note = parts.join("\n");
+                }
                 n.kids.push(c);
             }
             n.value = obj ? {} : [];
@@ -47,7 +64,8 @@ function parse(s) {
         n.end = i;
         return n;
     }
-    return value();
+    try { return value(); }
+    catch (e) { throw new Error(e.message + " (line " + s.slice(0, i).split("\n").length + ")"); }
 }
 
 function scanQml(src, root) {
@@ -67,6 +85,34 @@ function scanQml(src, root) {
     return found;
 }
 
+// a list keeps its look: line by line if it was so, comments stay with their items
+function listText(text, n, val) {
+    const kids = n.obj ? [] : (n.kids || []), old = text.slice(n.start, n.end);
+    if (!kids.length && !n.obj && old.indexOf("\n") >= 0) {
+        if (!val.length) return old;
+        const pad0 = old.slice(0, -1).split("\n").pop();
+        return old.slice(0, -1).replace(/\s+$/, "") + val.map(v => "\n" + pad0 + "  " + JSON.stringify(v)).join(",") + "\n" + pad0 + "]";
+    }
+    if (!kids.length || old.indexOf("\n") < 0) return "[" + val.map(v => JSON.stringify(v)).join(", ") + "]";
+    const parts = kids.map((k, i) => {
+        const before = text.slice(i ? kids[i - 1].end : n.start + 1, k.start);
+        const after = text.slice(k.end, i < kids.length - 1 ? kids[i + 1].start : n.end - 1).split("\n")[0];
+        const nl = before.indexOf("\n");
+        const tail = /\/[\/*].*$/.exec(after);
+        return { json: JSON.stringify(k.value), raw: text.slice(k.start, k.end), lead: nl < 0 ? "" : before.slice(nl), tail: tail ? "  " + tail[0] : "", used: false };
+    });
+    const pad = (parts.find(p => p.lead) || { lead: "\n" }).lead.split("\n").pop();
+    const end = text.slice(kids[kids.length - 1].end, n.end - 1), cut = end.indexOf("\n");
+    let out = "[";
+    val.forEach((v, i) => {
+        const j = JSON.stringify(v), p = parts.find(x => !x.used && x.json === j);
+        if (p) p.used = true;
+        const comma = i < val.length - 1 ? "," : "";
+        out += (p && p.lead ? p.lead : (p && i ? " " : "\n" + pad)) + (p ? p.raw : j) + comma + (p ? p.tail : "");
+    });
+    return out + (cut < 0 ? (/\/\/.*$/.test(out.split("\n").pop()) ? "\n" : "") : end.slice(cut)) + "]";
+}
+
 // change one value, touch nothing else. comments are sacred
 function set(text, path, val) {
     let n = parse(text), d = 0;
@@ -75,7 +121,10 @@ function set(text, path, val) {
         if (!c) break;
         n = c;
     }
-    if (d === path.length) return text.slice(0, n.start) + JSON.stringify(val) + text.slice(n.end);
+    if (d === path.length) {
+        const list = val && typeof val === "object" && val.length !== undefined;
+        return text.slice(0, n.start) + (list ? listText(text, n, Array.from(val)) : JSON.stringify(val)) + text.slice(n.end);
+    }
     if (!n.obj) throw new Error("can't add " + path.join("."));
     let v = val;
     for (let k = path.length - 1; k > d; k--) { const o = {}; o[path[k]] = v; v = o; }
@@ -86,15 +135,16 @@ function set(text, path, val) {
 
 function rows(text, qml) {
     const tree = parse(text), out = [], seen = {};
-    function walk(n, path) {
+    function walk(n, path, gnote) {
         const nested = n.kids && (n.obj || n.kids.some(c => c.kids));
-        if (nested) n.kids.forEach(c => walk(c, path.concat(c.key)));
+        if (nested) n.kids.forEach(c => walk(c, path.concat(c.key), n.note || ""));
         else {
-            const r = { path: path, id: path.join("."), value: n.value, note: n.note || "", inFile: true };
+            const r = { path: path, id: path.join("."), value: n.value, note: n.note || "", gnote: gnote, inFile: true,
+                        dec: typeof n.value === "number" ? (text.slice(n.start, n.end).split(".")[1] || "").length : 0 };
             seen[r.id] = r; out.push(r);
         }
     }
-    walk(tree, []);
+    walk(tree, [], "");
     qml.forEach(q => {
         let paths = [q.path];
         const star = q.path.indexOf("*");
@@ -105,7 +155,8 @@ function rows(text, qml) {
         paths.forEach(p => {
             const id = p.join(".");
             if (seen[id]) { seen[id].def = q.def; return; }
-            const r = { path: p, id: id, value: q.def, def: q.def, note: "", inFile: false };
+            const r = { path: p, id: id, value: q.def, def: q.def, note: "", gnote: "", inFile: false,
+                        dec: typeof q.def === "number" ? (String(q.def).split(".")[1] || "").length : 0 };
             seen[id] = r; out.push(r);
         });
     });

@@ -81,7 +81,7 @@
     "blocks":   { "height": 6, "gap": 3, "gapX": 2 },          // like an old led meter
     "dots":     { "size": 10, "gap": 4 },                      // columns of dots
     "lollipop": { "stem": 2, "head": 11 },                     // lollipops, yes
-    "circle":   { "x": 965, "y": 540, "radius": 170,           // spin is degrees per second
+    "circle":   { "radius": 170,           // screen center, add "x" and "y" to move it. spin is degrees per second
                   "lineWidth": 4, "spin": 6 },
     "strings":  { "points": 240, "waves": 14, "speed": 6 },    // neon strings
     "guitar": {                      // my favourite. bars on the sides, strings between them

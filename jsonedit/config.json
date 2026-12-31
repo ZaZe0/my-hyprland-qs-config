@@ -1,14 +1,25 @@
-// settings of the editor itself, reloads on save
+// settings of the editor itself
 {
-  "startFile": "",              // open this file on start, "" = ask
-  "autosave": false,            // save right away
-  "backup": true,               // make a .bak before saving
-  "scanQml": true,              // look for options in the .qml files too
-  "fontSize": 14,               // px
-  "radius": 10,                 // px
-  "background": "#111a30",
-  "surface": "#1c2945",
-  "text": "#dce4f7",
+  "startFile": "",              // open this file on start, "" = the last one
+  "autosave": true,             // write changes right away, Ctrl+Z works
+  "backup": true,               // copy the file before the first change
+  "backupDir": "",  // where to, "" = next to the file, .bak
+  "scanQml": true,              // look for options in .qml that are not in the file
+  "editor": "xdg-open",         // for the { } button
+  "hide": ["chat_history.json", "devices.json"],   // files to skip
+
+  "font": "JetBrainsMono Nerd Font",
+  "fontSize": 13,               // px
+  "radius": 14,                 // px
+  "maxWidth": 920,              // of the list, px
+  "opacity": 0.9,               // background
+  "background": "#0f2236",
+  "surface": "#1b3550",
+  "text": "#f3ece6",
+  "subtext": "#9fb3c4",
   "accent": "#f2b48c",
-  "recent": []                  // fills itself
+  "accent2": "#5ec4d8",
+  "onAccent": "#2a1a12",        // text on the accent color
+
+  "last": ""                    // fills itself
 }

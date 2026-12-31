@@ -85,7 +85,9 @@ Or straight into a file:
 JSONEDIT_FILE=~/.config/quickshell/pet/pet.json qs -p ~/.config/quickshell/jsonedit/shell.qml
 ```
 
-`Ctrl+S` saves, `Ctrl+O` opens, `Ctrl+F` searches. Before saving it puts a copy next to the file, with `.bak` at the end.
+Modules are on the left, changes are saved right away, so you see them while you edit. Turn it off at the bottom if you want a Save button.
+
+`Ctrl+Z` undoes, `Ctrl+Shift+Z` redoes, `Ctrl+F` searches, `Ctrl+O` opens any other json. Before the first change it puts a copy next to the file, with `.bak` at the end, or into `backupDir` from its config.
 
 ## Wallpaper
 
