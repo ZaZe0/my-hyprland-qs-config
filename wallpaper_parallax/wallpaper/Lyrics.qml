@@ -105,7 +105,8 @@ Item {
 
     z: parallax.zOf(cfg)
     readonly property real depth: parallax.depthOf(cfg)
-    visible: frameOpacity > 0.001
+    visible: frameOpacity > 0.001 && silenceLevel > 0.001
+    opacity: silenceLevel
 
     width: root.areaW
     height: root.areaH
@@ -134,6 +135,23 @@ Item {
     readonly property bool hintActive: player !== null && hintOn && contentActive
     property real frameOpacity: (contentActive || noticeActive) ? 1 : 0
     Behavior on frameOpacity { NumberAnimation { duration: root.fadeMs } }
+
+    // no visualizer or no cava? then the pause button decides
+    readonly property bool silenceOn: opt("silence", "enabled", false) === true
+    readonly property bool followSound: String(opt("silence", "follow", "sound")) !== "player"
+    readonly property int silenceDelay: Math.max(0, Number(opt("silence", "delayMs", 1500)) || 0)
+    readonly property int silenceFade: Math.max(0, Number(opt("silence", "fadeMs", 800)) || 0)
+    readonly property var vis: parallax.visualizer
+    readonly property bool quietNow: silenceOn && ((followSound && vis && vis.heard) ? vis.quiet : !playingNow)
+    property bool silent: false
+    property real silenceLevel: (silenceOn && silent) ? 0 : 1
+    Behavior on silenceLevel { NumberAnimation { duration: root.silenceFade; easing.type: Easing.InOutQuad } }
+    onQuietNowChanged: if (!quietNow) silent = false
+    Timer {
+        interval: root.silenceDelay
+        running: root.quietNow && !root.silent
+        onTriggered: root.silent = true
+    }
 
     property bool noticeOn: false
     property string noticeText: ""

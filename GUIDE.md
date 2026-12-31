@@ -135,6 +135,7 @@ Change `visualizer.style`:
 - Scroll over the card to change the volume.
 - Hold the fold button for a second to fold all cards.
 - Lyrics too early or too late? `lyrics.sync.offsetMs`, plus is earlier.
+- Lyrics fade out in silence, see `lyrics.silence`. `"follow": "player"` hides them only on pause.
 - `"mode": "line"` in `lyrics.layout` shows one line at a time.
 
 ### Gifs and videos on the desktop

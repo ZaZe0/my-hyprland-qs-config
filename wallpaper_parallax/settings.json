@@ -336,6 +336,14 @@
       "hideWhenPaused": false   // true = hide on pause
     },
 
+    // fade out in silence, separate from the visualizer
+    "silence": {
+      "enabled": true,          // false = always stay
+      "follow": "sound",        // "sound" = when it gets quiet, like the visualizer, "player" = only on pause
+      "delayMs": 1500,          // wait before fading, ms
+      "fadeMs": 800             // ms
+    },
+
     // where to get them
     "fetch": {
       "server": "https://lrclib.net",   // or your own lrclib

@@ -11,6 +11,7 @@ Item {
 
     property real cx: 0
     property real cy: 0
+    property var visualizer: null   // so the lyrics know when the sound stops
 
     anchors.fill: parent
     clip: true

@@ -150,6 +150,10 @@ Item {
     property real bassAvg: 0
     property real lastBeat: 0
     property real silentMs: 0
+    property bool quiet: false
+    readonly property bool heard: lastLine !== ""
+    Component.onCompleted: parallax.visualizer = root
+    Component.onDestruction: if (parallax.visualizer === root) parallax.visualizer = null
     property bool present: true
     property bool dirty: true
     property bool peaksMoving: false
@@ -257,11 +261,12 @@ Item {
 
         if (pulse > 0) { pulse = Math.max(0, pulse - dt / pulseDecay); dirty = true; }
 
+        let mx = 0;
+        if (scrollOn) mx = current;
+        else for (let i = 0; i < levels.length; i++) if (levels[i] > mx) mx = levels[i];
+        quiet = mx < silenceThr;
         if (silenceOn) {
-            let mx = 0;
-            if (scrollOn) mx = current;
-            else for (let i = 0; i < levels.length; i++) if (levels[i] > mx) mx = levels[i];
-            silentMs = mx < silenceThr ? silentMs + dt : 0;
+            silentMs = quiet ? silentMs + dt : 0;
             present = silentMs < silenceDelay;
         } else present = true;
 
