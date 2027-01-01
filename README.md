@@ -18,9 +18,13 @@
 |---|---|
 | ![](screenshots/sidepanel.png) | ![](screenshots/sysmon.png) |
 
-| Calendar | Player on the wallpaper |
+| Calendar | Clipboard |
 |---|---|
-| <img src="screenshots/calendar.png" width="280"> | ![](screenshots/desktop.jpg) |
+| ![](screenshots/calendar.png) | ![](screenshots/clipboard.png) |
+
+| Player on the wallpaper | Moving widgets with the mouse |
+|---|---|
+| ![](screenshots/desktop.jpg) | ![](screenshots/deskedit.jpg) |
 
 <img src="screenshots/pet.gif" width="100%" alt="the cat">
 
@@ -36,11 +40,13 @@ I started on KDE, then moved to Hyprland, then a friend showed me Quickshell and
 | `sidepanel` | quick settings, sliders, player and an app launcher |
 | `sysmon` | who is eating your cpu, gpu and battery |
 | `calendar` | month view, Ukrainian holidays, moon phase |
+| `clipboard` | clipboard history with pictures, search and pins |
 | `pet` | a cat that walks on your windows. Can talk through a local Ollama model |
+| `deskedit` | move, resize, copy and add wallpaper widgets with the mouse |
 | `jsonedit` | small editor for all the json configs here |
 | [`parallax_generator`](parallax_generator/README.md) | python script, cuts any picture into layers for the wallpaper |
 
-Every module runs on its own, take only what you like.
+Every module runs on its own, take only what you like. Only `deskedit` needs `wallpaper_parallax`.
 
 ## Dependencies
 
@@ -54,7 +60,9 @@ Package names are for Arch. `./install.sh --check` shows what you are missing.
 | `sidepanel` | `wireplumber` `networkmanager` `brightnessctl` `power-profiles-daemon` `wofi` `util-linux` | `bluez-utils` `blueman` `nm-connection-editor` `pavucontrol` `swaync` `hyprshot` `xdg-user-dirs` `qt6-imageformats` (webp avatar) |
 | `sysmon` | `bash` `gawk` `util-linux` | `nvidia-utils` (NVIDIA only), `kitty` and `htop` (the button) |
 | `calendar` | nothing | |
+| `clipboard` | `cliphist` `wl-clipboard` `file` | `wl-clip-persist` (copied text survives when you close the app) |
 | `pet` | nothing | `ollama` (brain), `grim` (lets it see the screen), `pipewire-audio` (sounds), `libnotify` (timer) |
+| `deskedit` | `wallpaper_parallax` | `qt6-multimedia` (video widgets) |
 | `jsonedit` | nothing | |
 | `parallax_generator` | `python` `python-onnxruntime-cpu` `python-opencv` `python-numpy` `python-scipy` | or use a venv, see its [README](parallax_generator/README.md) |
 
@@ -95,9 +103,14 @@ exec-once = qs -p ~/.config/quickshell/sysmon/shell.qml
 exec-once = ~/.config/quickshell/sysmon/sysmon-history.sh
 exec-once = qs -p ~/.config/quickshell/calendar/shell.qml
 exec-once = qs -p ~/.config/quickshell/pet/shell.qml
+
+# clipboard history
+exec-once = qs -p ~/.config/quickshell/clipboard/shell.qml
+exec-once = wl-paste --type text --watch cliphist store
+exec-once = wl-paste --type image --watch cliphist store
 ```
 
-Open a panel (works for `sidepanel`, `sysmon`, `calendar` and `pet`):
+Open a panel (works for `sidepanel`, `sysmon`, `calendar`, `clipboard` and `pet`):
 
 ```sh
 qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle
@@ -120,6 +133,7 @@ The pet's brain is on by default and only talks to Ollama on your own machine. T
 - [Arch Linux](https://archlinux.org), come on, he's the boss here. We all just live in his `pacman -Syu`
 - [cava](https://github.com/karlstav/cava) for the visualizer data
 - [LRCLIB](https://lrclib.net) for free synced lyrics
+- [cliphist](https://github.com/sentriz/cliphist) for the clipboard history
 - [Ollama](https://ollama.com) for the cat's brain
 - [Nerd Fonts](https://www.nerdfonts.com) for the icons
 - [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) for the depth in `parallax_generator`

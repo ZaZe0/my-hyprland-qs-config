@@ -10,6 +10,7 @@ Item {
 
     required property var cfg
     required property var parallax
+    property string slot: ""
 
     function opt(g, k, d) {
         const o = cfg[g];
@@ -152,8 +153,8 @@ Item {
     property real silentMs: 0
     property bool quiet: false
     readonly property bool heard: lastLine !== ""
-    Component.onCompleted: parallax.visualizer = root
-    Component.onDestruction: if (parallax.visualizer === root) parallax.visualizer = null
+    Component.onCompleted: parallax.visualizers = parallax.visualizers.concat([root])
+    Component.onDestruction: if (parallax) parallax.visualizers = parallax.visualizers.filter(v => v !== root)
     property bool present: true
     property bool dirty: true
     property bool peaksMoving: false
@@ -323,10 +324,10 @@ Item {
         id: cava
         running: true
         command: ["sh", "-c",
-            'dir="${XDG_RUNTIME_DIR:-/tmp}"; f="$dir/cava_qs.conf"; ' +
+            'dir="${XDG_RUNTIME_DIR:-/tmp}"; f="$dir/cava_qs$2.conf"; ' +
             't=$(mktemp "$f.XXXXXX") || exit 1; printf "%s" "$1" > "$t" && mv -f "$t" "$f" || exit 1; ' +
             'exec cava -p "$f"',
-            "sh", root.cavaConf]
+            "sh", root.cavaConf, root.slot]
 
         stdout: SplitParser {
             onRead: line => {

@@ -1,0 +1,84 @@
+// clipboard history on top of cliphist. the file reloads by itself,
+// delete any key and the default is used.
+// type to search, arrows to move, Enter or click copies, Ctrl+P or right click pins,
+// Delete or middle click removes, Tab changes the filter, Esc closes.
+// pinned things live in data/pins and survive "Clear".
+// colors: a name from "colors" or "#f2b48c", with alpha "#80f2b48c"
+
+{
+  "panel": {
+    "position": "center",            // "center", "top-right", "top-left", "bottom-right", "bottom-left", "cursor", "bottom"
+                                     // bottom is a wide strip of cards, cursor opens next to the mouse
+    "width": 520,                    // px, bottom takes the whole screen
+    "height": 620,                   // px
+    "stripHeight": 290,              // px, only for bottom
+    "margin": 10,                    // from the screen edges, px
+    "padding": 16,                   // px
+    "spacing": 10,                   // px
+    "opacity": 0.9,                  // background
+    "cardOpacity": 0.8,
+    "animMs": 180,                   // ms
+    "slide": 10,                     // px
+    // same border as the other panels
+    "border": {
+      "width": 2,                    // 0 = off
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",           // "" = no gradient
+      "angle": 90,                   // 0 = left to right, 90 = top to bottom
+      "opacity": 0.8,
+      "radius": 22,
+      "glow": 5,                     // px, 0 = off
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    }
+  },
+
+  "items": {
+    "gap": 6,                        // px
+    "radius": 12,                    // px
+    "maxLines": 3,                   // lines of text per item
+    "imageHeight": 120,              // px
+    "stripCardWidth": 240,           // card width for bottom, px
+    "previewChars": 400              // how much text the panel sees, search looks only here
+  },
+
+  "behavior": {
+    "closeOnCopy": true,
+    "resetOnOpen": true,             // forget the search and the filter
+    "startFilter": "all",            // "all", "text", "image", "pin"
+    "showPinsFirst": true,
+    "showFilters": true,
+    "showHints": true,               // keys at the bottom
+    "confirmClearMs": 2500           // time for the second click on "Clear", ms
+  },
+
+  "colors": {
+    "background": "#0f2236",
+    "card":       "#1b3550",
+    "accent":     "#f2b48c",         // filter, pins
+    "accent2":    "#5ec4d8",         // selected item
+    "onAccent":   "#2a1a12",         // text on the accent color
+    "text":       "#f3ece6",
+    "subtext":    "#9fb3c4",
+    "danger":     "#e88a8a"          // delete
+  },
+
+  "fonts": {
+    "text": "",                      // "" = default
+    "icons": "JetBrainsMono Nerd Font",
+    "sizes": { "search": 15, "item": 13, "small": 11, "icon": 15 }
+  },
+
+  "labels": {
+    "search": "Search the clipboard…",
+    "all": "All",
+    "text": "Text",
+    "image": "Images",
+    "pin": "Pinned",
+    "clear": "Clear",
+    "confirm": "Sure?",
+    "empty": "Nothing here yet",
+    "notFound": "Nothing found",
+    "hints": "Enter copy · Ctrl+P pin · Del delete · Tab filter"
+  }
+}

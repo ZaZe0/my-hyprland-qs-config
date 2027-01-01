@@ -123,13 +123,14 @@ Repeater {
         return Qt.rgba(col.r, col.g, col.b, a);
     }
 
-    model: (cfg.enabled === false || !Array.isArray(cfg.items)) ? [] : cfg.items
+    readonly property var list: Array.isArray(cfg.items) ? cfg.items : []
+    model: cfg.enabled === false ? 0 : list.length
 
     delegate: Item {
         id: w
 
-        required property var modelData
         required property int index
+        readonly property var modelData: widgets.list[index] || ({})
 
         function opt(k, d) { return (modelData && modelData[k] !== undefined) ? modelData[k] : d; }
 

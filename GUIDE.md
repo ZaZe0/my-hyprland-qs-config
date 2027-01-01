@@ -9,6 +9,7 @@ How to use all this, change it and not break it. Or break it, that's fine too, s
 - [Side panel](#side-panel)
 - [System panel](#system-panel)
 - [Calendar](#calendar)
+- [Clipboard](#clipboard)
 - [Pet](#pet)
 - [Something broke](#something-broke)
 
@@ -26,7 +27,7 @@ Talk to one that is already running:
 qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle
 ```
 
-Same thing for `sysmon`, `calendar` and `pet`, just change both names. A panel has to be running before you can toggle it, so put them in autostart ([README](README.md#install)).
+Same thing for `sysmon`, `calendar`, `clipboard` and `pet`, just change both names. A panel has to be running before you can toggle it, so put them in autostart ([README](README.md#install)).
 
 Stop one:
 
@@ -42,6 +43,7 @@ qs kill -p ~/.config/quickshell/sidepanel/shell.qml
 bind = SUPER, A, exec, qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle
 bind = SUPER, S, exec, qs -p ~/.config/quickshell/sysmon/shell.qml ipc call sysmon toggle
 bind = SUPER, C, exec, qs -p ~/.config/quickshell/calendar/shell.qml ipc call calendar toggle
+bind = SUPER CTRL, V, exec, qs -p ~/.config/quickshell/clipboard/shell.qml ipc call clipboard toggle
 ```
 
 If your config is `hyprland.lua`:
@@ -66,7 +68,9 @@ Calendar on the waybar clock:
 | side panel | `sidepanel/sidepanel.json` |
 | system panel | `sysmon/sysmon.json` |
 | calendar | `calendar/calendar.json` |
+| clipboard | `clipboard/settings.json` |
 | pet | `pet/pet.json` |
+| widget editor | `deskedit/settings.json` |
 | editor | `jsonedit/config.json` |
 
 Save the file and the module picks it up, no restart. Comments and trailing commas are allowed. If you make a mistake, the old settings stay until you fix it.
@@ -154,6 +158,30 @@ Set `widgets.enabled` to `true` and add things to `items`:
 }
 ```
 
+### Move things with the mouse
+
+The `Widgets` tile in the side panel, or:
+
+```sh
+qs -n -p ~/.config/quickshell/deskedit/shell.qml
+```
+
+The wallpaper has to be running. Everything on it gets a frame: drag to move, drag the dot to resize. The card on the side has all the settings of the selected widget, `+ Widget` adds a picture, gif or video, `Wallpaper` changes the layers.
+
+| key | what |
+|---|---|
+| arrows, `Shift` + arrows | 1 px, 10 px |
+| `Shift` while dragging | no snapping |
+| `Tab` | next widget |
+| `Ctrl+Z`, `Ctrl+Y` | undo, redo |
+| `Ctrl+S` | save |
+| `Delete` | remove a picture, a video or a copy |
+| `Esc` | exit |
+
+Nothing is written until you save. Then only the changed numbers go to `settings.json`, comments stay, and the old file is copied to `~/.config/backups`.
+
+`Copy` makes a second clock, player, lyrics or visualizer. They live in `copies` in `settings.json`. Every visualizer is one more `cava`, so don't go crazy.
+
 ### Hide the cursor
 
 Uncomment `cursor` at the end of the file. `idle` hides it when you don't move, `hidden` always. It works over the wallpaper only.
@@ -229,6 +257,24 @@ Your own dates go to `holidays.my`:
 
 `MM-DD` repeats every year, `YYYY-MM-DD` happens once. The holidays in `list` are Ukrainian, change them to yours. Easter is the Orthodox one, `"easter": false` turns it off.
 
+## Clipboard
+
+It shows the history of [cliphist](https://github.com/sentriz/cliphist), so its two `wl-paste` lines from the [README](README.md#install) have to be in autostart.
+
+| key | what |
+|---|---|
+| just type | search |
+| `↑` `↓` | choose |
+| `Enter` or click | copy |
+| `Ctrl+P` or right click | pin, unpin |
+| `Delete` or middle click | delete |
+| `Tab` | all, text, images, pinned |
+| `Esc` | close |
+
+- Pinned things stay after `Clear`.
+- `panel.position` moves it: a corner, the center, next to the cursor, or `bottom` for a wide strip of cards.
+- Passwords you copy get into the history too. Pins and previews are plain files in `clipboard/data`, don't share that folder.
+
 ## Pet
 
 - Click to pet it.
@@ -288,6 +334,8 @@ qs log -p ~/.config/quickshell/sidepanel/shell.qml
 | the clock disappeared | its layer is too low, raise `atLayer` |
 | pet doesn't answer | `systemctl status ollama` |
 | a tile does nothing | run its command in a terminal |
+| clipboard is empty | `cliphist list`, if it is empty too, start the `wl-paste` lines |
+| widget editor says the wallpaper doesn't answer | start the wallpaper, check `wallpaper` in `deskedit/settings.json` |
 
 Update: pull the repo, then copy only the module you want. Keep your json somewhere first, the new one will replace it.
 

@@ -478,6 +478,7 @@
       },
       {
         "type": "video",
+        "enabled": false,         // put your own file below first
         "source": "~/Videos/clip.mp4",
         "x": 100, "y": 600,
         "width": 480,

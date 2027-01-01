@@ -17,11 +17,37 @@ ShellRoot {
     }
 
     property var lastGoodCfg: ({})
-    readonly property var cfg: {
+    readonly property var fileCfg: {
         const parsed = shell.parseJsonc(settingsFile.text());
         return parsed !== null ? parsed : shell.lastGoodCfg;
     }
-    onCfgChanged: lastGoodCfg = cfg
+    onFileCfgChanged: lastGoodCfg = fileCfg
+    readonly property var cfg: editing ? draft : fileCfg
+
+    property bool editing: false
+    property var draft: ({})
+    property string draftText: ""
+    function stopEditing() { editing = false; draftText = ""; }
+    Timer {
+        id: editWatch
+        interval: 5000
+        onTriggered: shell.stopEditing()
+    }
+    IpcHandler {
+        target: "deskedit"
+        function preview(screen: string, draft: string): string {
+            editWatch.restart();
+            if (draft !== shell.draftText) {
+                shell.draft = JSON.parse(draft);
+                shell.draftText = draft;
+            }
+            shell.editing = true;
+            const all = walls.instances;
+            const w = all.find(x => x.modelData.name === screen) || all[0];
+            return JSON.stringify(w.editGeometry());
+        }
+        function end(): void { editWatch.stop(); shell.stopEditing(); }
+    }
 
     function parseJsonc(text) {
         const s = String(text || "");
@@ -75,13 +101,20 @@ ShellRoot {
         }
     }
 
+    readonly property var copies: Array.isArray(cfg.copies) ? cfg.copies : []
     function section(name) {
-        const s = cfg[name];
+        const s = name.startsWith("copies.") ? copies[Number(name.slice(7))] : cfg[name];
         return (s !== null && typeof s === "object" && !Array.isArray(s)) ? s : ({});
     }
     function isOn(name) {
         const s = cfg[name];
         return s !== null && typeof s === "object" && s.enabled !== false;
+    }
+
+    function keysOf(type) {
+        const out = isOn(type) ? [type] : [];
+        copies.forEach((c, i) => { if (c && c.type === type && c.enabled !== false) out.push("copies." + i); });
+        return out.join(",");
     }
 
     property real cursorX: 0
@@ -113,6 +146,7 @@ ShellRoot {
     }
 
     Variants {
+        id: walls
         model: Quickshell.screens
 
         PanelWindow {
@@ -126,34 +160,50 @@ ShellRoot {
             anchors { top: true; bottom: true; left: true; right: true }
             color: "black"
 
+            function editGeometry() {
+                const out = { w: width, h: height, items: {} };
+                const list = widgetsMod.itemAt(0);
+                for (let i = 0; i < clockMod.count; i++) {
+                    const c = clockMod.itemAt(i);
+                    if (c) out.items[c.modelData] = { w: c.width, h: c.height, size: c.fontOpt("size", 120) };
+                }
+                for (let i = 0; list && i < list.count; i++) {
+                    const w = list.itemAt(i);
+                    if (w) out.items["widgets.items." + i] = { natW: w.natW, natH: w.natH };
+                }
+                return out;
+            }
+
             Parallax {
                 id: par
                 cfg: shell.section("parallax")
                 win: panel
-                cx: shell.cursorX
-                cy: shell.cursorY
+                cx: shell.editing ? panel.screen.x + panel.screen.width / 2 : shell.cursorX
+                cy: shell.editing ? panel.screen.y + panel.screen.height / 2 : shell.cursorY
 
                 ModuleLoader {
-                    isOn: shell.isOn("visualizer")
-                    delegate: Visualizer { cfg: shell.section("visualizer"); parallax: par }
+                    keys: shell.keysOf("visualizer")
+                    delegate: Visualizer { required property string modelData; cfg: shell.section(modelData); parallax: par; slot: modelData.replace(/^visualizer$/, "").replace("copies.", "_") }
                 }
 
                 ModuleLoader {
-                    isOn: shell.isOn("clock")
-                    delegate: Clock { cfg: shell.section("clock"); parallax: par }
+                    id: clockMod
+                    keys: shell.keysOf("clock")
+                    delegate: Clock { required property string modelData; cfg: shell.section(modelData); parallax: par }
                 }
 
                 ModuleLoader {
-                    isOn: shell.isOn("player")
-                    delegate: Player { cfg: shell.section("player"); parallax: par }
+                    keys: shell.keysOf("player")
+                    delegate: Player { required property string modelData; cfg: shell.section(modelData); parallax: par }
                 }
 
                 ModuleLoader {
-                    isOn: shell.isOn("lyrics")
-                    delegate: Lyrics { cfg: shell.section("lyrics"); parallax: par }
+                    keys: shell.keysOf("lyrics")
+                    delegate: Lyrics { required property string modelData; cfg: shell.section(modelData); parallax: par }
                 }
 
                 ModuleLoader {
+                    id: widgetsMod
                     isOn: shell.isOn("widgets")
                     delegate: Widgets { cfg: shell.section("widgets"); parallax: par }
                 }

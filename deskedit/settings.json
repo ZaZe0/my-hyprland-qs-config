@@ -1,0 +1,64 @@
+// move the wallpaper widgets with the mouse.
+// drag a frame to move it, drag the dot to resize, hold Shift to turn off snapping.
+// arrows move by 1 px, Shift+arrows by 10. Tab = next widget, Ctrl+Z / Ctrl+Y = undo / redo,
+// Ctrl+S = save, Delete = remove, Esc = exit.
+// colors: a name from "colors" or "#f2b48c", with alpha "#80f2b48c"
+
+{
+  "wallpaper": "~/.config/quickshell/wallpaper_parallax",   // which wallpaper to edit
+
+  "behavior": {
+    "emptyWorkspace": true,          // open on an empty workspace, then go back
+    "closeOnSave": false,
+    "snap": true,                    // to the center, edges and other widgets
+    "snapDistance": 10,              // px
+    "step": 1,                       // arrows, px
+    "bigStep": 10,                   // Shift+arrows, px
+    "backup": true,                  // copy settings.json before the first save
+    "backupDir": "~/.config/backups"
+  },
+
+  // the "+ Widget" button
+  "add": {
+    "places": ["./assets", "~/Pictures", "~/Downloads", "~/Videos"],   // quick folders, "./" is the wallpaper folder
+    "size": 300,                     // first size of a new widget, px
+    "layer": -1                      // put it after this layer, -1 = the closest one
+  },
+
+  "panel": {
+    "toolbar": "top",                // "top", "bottom"
+    "toolbarMargin": 54,             // from the screen edge, px
+    "margin": 14,                    // px
+    "cardWidth": 340,                // px
+    "opacity": 0.92,                 // background
+    "dim": 0.15,                     // darkens the wallpaper while you edit
+    "border": {
+      "width": 2,                    // 0 = off
+      "color": "#f2b48c",
+      "color2": "#5ec4d8",           // "" = no gradient
+      "angle": 90,                   // 0 = left to right, 90 = top to bottom
+      "opacity": 0.8,
+      "radius": 22,
+      "glow": 5,                     // px, 0 = off
+      "glowColor": "#5ec4d8",
+      "glowOpacity": 0.35
+    }
+  },
+
+  "colors": {
+    "background": "#0f2236",
+    "card":       "#1b3550",
+    "accent":     "#f2b48c",         // selected, turned on
+    "accent2":    "#5ec4d8",         // other frames, snap lines
+    "onAccent":   "#2a1a12",         // text on the accent color
+    "text":       "#f3ece6",
+    "subtext":    "#9fb3c4",
+    "danger":     "#e88a8a"          // errors
+  },
+
+  "fonts": {
+    "text": "",                      // "" = default
+    "icons": "JetBrainsMono Nerd Font",
+    "sizes": { "title": 15, "label": 13, "small": 11 }
+  }
+}

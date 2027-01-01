@@ -11,7 +11,9 @@ Item {
 
     property real cx: 0
     property real cy: 0
-    property var visualizer: null   // so the lyrics know when the sound stops
+    // the first one tells the lyrics when the sound stops
+    property var visualizers: []
+    readonly property var visualizer: visualizers.length ? visualizers[0] : null
 
     anchors.fill: parent
     clip: true
@@ -49,10 +51,9 @@ Item {
         const t = Math.max(0, Math.min(1, follow - lo));
         return layerDepth(lo) * (1 - t) + layerDepth(hi) * t;
     }
-    function hasDepth(i) { return !!layers[i] && typeof layers[i].depth === "number"; }
     // "depth" from parallax_generator, or just the order of layers
+    function hasDepth(i) { return !!layers[i] && typeof layers[i].depth === "number"; }
     function layerDepth(i) { return hasDepth(i) ? layers[i].depth : (i + 1) / layers.length; }
-
     // far layers are lazy, close ones run
     function dx(depth) { return (invert ? 1 : -1) * nx * strength * depth; }
     function dy(depth) { return (invert ? 1 : -1) * ny * strength * depth; }

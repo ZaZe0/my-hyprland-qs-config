@@ -1,5 +1,6 @@
 pet/chat_history.json
 pet/.muted
+clipboard/data/
 *.bak
 *.log
 __pycache__/

@@ -214,6 +214,15 @@
       "align": "center",
       "closeOnClick": true,
       "run": "qs -p ~/.config/quickshell/pet/shell.qml ipc call pet toggle"
+    },
+
+    // move the wallpaper widgets with the mouse
+    "deskedit": {
+      "title": "Widgets",
+      "icon": "\uf0b2",
+      "align": "center",
+      "closeOnClick": true,
+      "run": "qs -n -p ~/.config/quickshell/deskedit/shell.qml"
     }
   },
 
@@ -235,7 +244,8 @@
         { "id": "output",     "row": 3, "col": 1, "span": 2 },
         { "id": "screenshot", "row": 3, "col": 3, "span": 2 },
 
-        { "id": "pet",        "row": 4, "col": 1, "span": 4 }
+        { "id": "pet",        "row": 4, "col": 1, "span": 2 },
+        { "id": "deskedit",   "row": 4, "col": 3, "span": 2 }
       ]
     },
 

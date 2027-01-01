@@ -9,7 +9,7 @@
 #   ./install.sh --check             only look for missing programs
 #   ./install.sh --yes               don't ask
 
-all=(wallpaper_parallax sidepanel sysmon calendar pet jsonedit)
+all=(wallpaper_parallax sidepanel sysmon calendar clipboard pet deskedit jsonedit)
 src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
 dst="$HOME/.config/quickshell"
 backup="$HOME/.config/quickshell-backup-$(date +%Y%m%d-%H%M%S)"
@@ -56,6 +56,15 @@ fi
 if has sysmon; then
     want extra kitty kitty
     want extra htop htop
+fi
+if has clipboard; then
+    want need cliphist cliphist
+    want need wl-copy wl-clipboard
+    want need file file
+    want extra wl-clip-persist wl-clip-persist
+fi
+if has deskedit && ! has wallpaper_parallax && [ ! -d "$dst/wallpaper_parallax" ]; then
+    printf 'deskedit moves things on wallpaper_parallax, you need that one too\n\n'
 fi
 if has pet; then
     want extra pw-play pipewire-audio
