@@ -32,7 +32,7 @@ Only the mountains are included, the other wallpapers here are just for show.
 
 I started on KDE, then moved to Hyprland, then a friend showed me Quickshell and it got out of hand. This is what I use every day.
 
-> **Work in progress.** This is not a finished product. It's my daily config, some things are missing or rough, and it will keep growing and changing over time.
+> **Work in progress.** This is not a finished product. It's my daily config, some things are missing or rough, and it will keep growing and changing over time. What changed: [CHANGELOG](CHANGELOG.md).
 
 ## What's inside
 

@@ -60,12 +60,12 @@ thumb)
     if [ "$2" = P ]; then printf '%s\n' "$PINS/$3"; exit; fi
     f="$THUMBS/$3"
     if [ ! -s "$f" ]; then
-        cliphist decode "$3" > "$f.$$" && mv -f "$f.$$" "$f" || { rm -f "$f.$$"; exit 1; }
+        if ! cliphist decode "$3" > "$f.$$" || ! mv -f "$f.$$" "$f"; then rm -f "$f.$$"; exit 1; fi
     fi
     printf '%s\n' "$f"
     ;;
 wipe)
-    cliphist wipe; rm -f "$THUMBS"/*
+    cliphist wipe; rm -f "${THUMBS:?}"/*
     ;;
 *)
     sed -n '2,8p' "$0"; exit 2 ;;

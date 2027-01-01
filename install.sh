@@ -95,9 +95,9 @@ fi
 mkdir -p "$dst" || exit 1
 for m in "${pick[@]}"; do
     if [ -e "$dst/$m" ]; then
-        mkdir -p "$backup" && mv "$dst/$m" "$backup/" || { echo "can't back up $m, stopping"; exit 1; }
+        if ! mkdir -p "$backup" || ! mv "$dst/$m" "$backup/"; then echo "can't back up $m, stopping"; exit 1; fi
     fi
-    cp -r "$src/$m" "$dst/" || { echo "can't copy $m, stopping"; exit 1; }
+    cp -R "$src/$m" "$dst/" || { echo "can't copy $m, stopping"; exit 1; }
     echo "  $m"
 done
 
