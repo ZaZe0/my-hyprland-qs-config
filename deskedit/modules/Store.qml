@@ -191,6 +191,30 @@ Item {
         put([[p.concat("onClick"), Object.keys(o).length ? o : null]])
     }
 
+    readonly property var partNames: Params.partNames()
+    function isPlayer(p) { return kindOf(p.join(".")) === "player" }
+    function restyle(p, style) {
+        const size = Params.playerSizes()[style], old = val(p.concat("style"), "card")
+        if (!size || style === old) return
+        const fit = (pos, was, now, full) => Math.round(Math.max(0, Math.min(full - now, pos + (was - now) / 2)))
+        mark("")
+        put([[p.concat("style"), style], [p.concat("x"), fit(num(p.concat("x"), 0), num(p.concat("width"), 200), size[0], scrW)], [p.concat("y"), fit(num(p.concat("y"), 0), num(p.concat("height"), 350), size[1], scrH)],
+            [p.concat("width"), size[0]], [p.concat("height"), size[1]]])
+    }
+    function placePath(id) { const p = path(id); return p.concat("place", String(val(p.concat("style"), "card"))) }
+    function partAt(id, part) {
+        const p = placePath(id)
+        return { x: num(p.concat(part + "X"), 0), y: num(p.concat(part + "Y"), 0), size: num(p.concat(part + "Size"), 1) }
+    }
+    function setPart(id, part, v) {
+        const p = placePath(id), l = []
+        if (v.x !== undefined) l.push([p.concat(part + "X"), Math.round(v.x), 0])
+        if (v.y !== undefined) l.push([p.concat(part + "Y"), Math.round(v.y), 0])
+        if (v.size !== undefined) l.push([p.concat(part + "Size"), Math.round(Math.max(0.1, Math.min(6, v.size)) * 100) / 100, 1])
+        put(l)
+    }
+    function resetParts(id) { if (at(placePath(id)) !== undefined) { mark(""); put([[placePath(id), null]]) } }
+
     function layers() { return list("parallax.layers") }
     function setLayers(l) { mark(""); put([[["parallax", "layers"], l]]) }
     function moveLayer(i, d) { const l = layers().slice(), x = l.splice(i, 1)[0]; l.splice(i + d, 0, x); setLayers(l) }

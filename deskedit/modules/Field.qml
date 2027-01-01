@@ -14,7 +14,11 @@ ColumnLayout {
     readonly property var p: base.concat(spec.t.split("."))
     readonly property var value: spec.type === "layer" ? null : store.val(p, spec.def)
     readonly property bool wide: spec.type === "text" || spec.type === "cmd" || spec.type === "list"
-    function set(v) { store.mark(p.join(".")); store.put([[p, v, spec.def]]) }
+    function set(v) {
+        if (spec.t === "style" && store.isPlayer(base)) { store.restyle(base, v); return }
+        put(v)
+    }
+    function put(v) { store.mark(p.join(".")); store.put([[p, v, spec.def]]) }
 
     spacing: 4
 

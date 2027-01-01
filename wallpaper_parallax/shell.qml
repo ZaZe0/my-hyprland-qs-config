@@ -168,6 +168,10 @@ ShellRoot {
                     const c = clockMod.itemAt(i);
                     if (c) out.items[c.modelData] = { w: c.width, h: c.height, size: c.fontOpt("size", 120) };
                 }
+                for (let i = 0; i < playerMod.count; i++) {
+                    const p = playerMod.itemAt(i);
+                    if (p) out.items[p.modelData] = { parts: p.parts() };
+                }
                 for (let i = 0; list && i < list.count; i++) {
                     const w = list.itemAt(i);
                     if (w) out.items["widgets.items." + i] = { natW: w.natW, natH: w.natH };
@@ -195,8 +199,9 @@ ShellRoot {
                 }
 
                 ModuleLoader {
+                    id: playerMod
                     keys: shell.keysOf("player")
-                    delegate: Player { required property string modelData; cfg: shell.section(modelData); parallax: par }
+                    delegate: Player { required property string modelData; cfg: shell.section(modelData); parallax: par; demo: shell.editing; showAll: shell.editing && shell.draft._parts === true }
                 }
 
                 ModuleLoader {

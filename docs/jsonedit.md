@@ -22,6 +22,10 @@ Nice as a keybind:
 bind = SUPER CTRL, J, exec, qs -p ~/.config/quickshell/jsonedit/shell.qml
 ```
 
+```lua
+hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/jsonedit/shell.qml"))
+```
+
 ## How it works
 
 1. Modules are on the left. Click one, its sections open under it.

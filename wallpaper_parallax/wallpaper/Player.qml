@@ -1,5 +1,10 @@
+import Quickshell
 import Quickshell.Services.Mpris
+import Quickshell.Widgets
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
+import "PlayerLayout.js" as Places
 
 // settings.json -> player
 Item {
@@ -7,6 +12,8 @@ Item {
 
     required property var cfg
     required property var parallax
+    property bool demo: false
+    property bool showAll: false
 
     function opt(g, k, d) {
         const o = g === "" ? cfg : cfg[g];
@@ -22,6 +29,51 @@ Item {
     property real playerY: opt("", "y", 0)
     property real playerW: opt("", "width", 200)
     property real playerH: opt("", "height", 350)
+
+    property string style: opt("", "style", "card")
+    function part(key, d) {
+        const p = cfg.place ? cfg.place[style] : undefined;
+        return p && typeof p[key] === "number" ? p[key] : d;
+    }
+    readonly property bool canCollapse: collapseEnabled && style !== "bar" && style !== "minimal"
+    property real discSpin: opt("disc", "spinSec", 4)
+    property string discColor: opt("disc", "color", "#15151c")
+    property string progressStyle: opt("progress", "style", "line")
+    property int progressSegments: opt("progress", "segments", 28)
+    property string textAlign: opt("text", "align", "auto")
+    property bool marquee: opt("text", "marquee", false)
+    property bool showTitle: opt("show", "title", true)
+    property bool showArtist: opt("show", "artist", true)
+    property bool showProgress: opt("show", "progress", true)
+    property bool showButtons: opt("show", "buttons", true)
+    property bool showExtra: opt("show", "extra", false)
+    property bool showBackground: opt("show", "background", true)
+    property bool fromCover: opt("colors", "fromCover", false)
+    property real backdrop: opt("colors", "backdrop", 0)
+
+    FontMetrics { id: titleFm; font.family: root.fontFamily || Qt.application.font.family; font.pixelSize: root.titleSize; font.bold: true }
+    FontMetrics { id: artistFm; font.family: root.fontFamily || Qt.application.font.family; font.pixelSize: root.artistSize }
+    readonly property var metrics: ({
+        m: coverMargin, th: Math.ceil(titleFm.height), ah: Math.ceil(artistFm.height), play: playButtonSize, bottom: buttonsBottomMargin,
+        cover: showCover, title: showTitle, artist: showArtist, time: showTime, r: cardRadius, cr: coverRadius, vh: volumeHeight, vm: volumeMargin,
+        hide: hideButtonSize, smallBottom: compactButtonsBottomMargin, smallPlay: compactPlayButtonSize
+    })
+    readonly property var full: Places.layout(style, playerW, playerH, metrics)
+    readonly property var small: Places.compact(playerW, collapsedHeight, metrics)
+
+    function parts() {
+        let c = null;
+        for (let i = 0; i < cards.count && !c; i++) { const k = cards.itemAt(i); if (k && k.visible) c = k; }
+        if (!c) return {};
+        const f = full, o = {}, put = (n, x, y, w, h) => { o[n] = [c.x + x, c.y + y, w, h]; };
+        if (showCover && f.cover.w > 0) put("cover", f.cover.x, f.cover.y, f.cover.w, f.cover.h);
+        if (showTitle || showArtist) put("info", f.info.x, f.info.y, f.info.w, Places.infoH(metrics, f.info.k));
+        if (showProgress && !f.ring) put("progress", f.progress.x, f.progress.y, f.progress.w, 14);
+        if (showTime) put("time", f.time.x, f.time.y, f.time.w, 14);
+        if (showButtons) put("buttons", f.buttons.x - f.buttons.al * c.rowW, f.buttons.cy - c.rowH / 2, c.rowW, c.rowH);
+        if (volumeShow) put("volume", f.volume.x, f.volume.y, f.volume.w, volumeHeight);
+        return o;
+    }
 
     property string stackDirection: opt("stack", "direction", "right")
     property bool dedupe: opt("stack", "dedupe", true)
@@ -136,6 +188,7 @@ Item {
         return false;
     }
 
+    // browsers love to report the same track twice
     function isDup(p) {
         if (!p) return false;
         if (isIgnored(p)) return true;
@@ -207,7 +260,7 @@ Item {
 
     z: parallax.zOf(cfg)
     readonly property real depth: parallax.depthOf(cfg)
-    visible: !(root.hideWhenIdle && !root.hasPlayers())
+    visible: root.demo || !(root.hideWhenIdle && !root.hasPlayers())
 
     x: root.playerX
     y: root.playerY
@@ -217,6 +270,7 @@ Item {
     transform: Translate { x: root.parallax.dx(root.depth); y: root.parallax.dy(root.depth) }
 
     Repeater {
+        id: cards
         model: root.hasPlayers() ? Mpris.players : 1
 
         delegate: Item {
@@ -226,7 +280,39 @@ Item {
             required property int index
 
             readonly property var player: (modelData !== null && typeof modelData === "object") ? modelData : null
-            readonly property bool idle: player === null || player.playbackState === MprisPlaybackState.Stopped
+            readonly property bool idle: (player === null || player.playbackState === MprisPlaybackState.Stopped) && !root.demo
+            readonly property bool sample: root.demo && player === null
+            readonly property bool playing: player !== null ? player.isPlaying : sample
+            readonly property real rowW: buttons.width
+            readonly property real rowH: buttons.height
+
+            function at(part, key) { return root.small[part][key] + (root.full[part][key] - root.small[part][key]) * shownT; }
+            function px(part) { return at(part, "x") + root.part(part + "X", 0) * shownT; }
+            function py(part) { return at(part, "y") + root.part(part + "Y", 0) * shownT; }
+            function ps(part) { return 1 + (root.part(part + "Size", 1) - 1) * shownT; }
+
+            readonly property real posFrac: seeking ? seekFrac : sample ? 0.4 : (player && player.length > 0) ? Math.max(0, Math.min(1, player.position / player.length)) : 0
+            function seekTo(f) {
+                const p = player;
+                if (!p || !p.canSeek || p.length <= 0) return;
+                p.position = f * p.length;
+                p.positionChanged();
+            }
+
+            Loader {
+                id: palette
+                active: root.fromCover && card.shownArt !== ""
+                sourceComponent: ColorQuantizer { source: card.shownArt; depth: 3; rescaleSize: 64 }
+            }
+            // the juiciest color of the cover wins
+            readonly property var vivid: {
+                const l = palette.item ? palette.item.colors : [];
+                let best = null, top = 0.12;
+                for (let i = 0; i < l.length; i++) { const k = l[i].hsvSaturation * (0.3 + l[i].hsvValue); if (k > top) { top = k; best = l[i]; } }
+                return best;
+            }
+            readonly property color accent: vivid ? Qt.hsva(vivid.hsvHue, Math.min(0.75, vivid.hsvSaturation), Math.max(0.85, vivid.hsvValue), 1) : root.cProgress
+            readonly property color back: vivid ? Qt.hsva(vivid.hsvHue, Math.min(0.7, vivid.hsvSaturation), 0.25, 1) : root.cBg
 
             property real appear: 0
             property string shownTitle: ""
@@ -242,7 +328,7 @@ Item {
             property real lastVolume: 0.5
 
             property bool collapsed: root.newCardCollapsed
-            property real shownT: collapsed ? 0 : 1
+            property real shownT: (collapsed && root.canCollapse && !root.demo) ? 0 : 1
             property real contentFade: Math.max(0, (shownT - 0.3) / 0.7)
             Behavior on shownT { NumberAnimation { duration: root.collapseMs; easing.type: Easing.InOutCubic } }
 
@@ -280,6 +366,8 @@ Item {
             z: -index
             width: root.playerW
             height: root.collapsedHeight + (root.playerH - root.collapsedHeight) * card.shownT
+
+            QtObject { id: card_; readonly property var ref: card }
 
             x: root.stackHoriz ? off * (width + root.stackSpacing) * appear : 0
             property real stackY: root.stackHoriz ? 0 : off * (root.playerH + root.stackSpacing) * appear
@@ -364,23 +452,35 @@ Item {
             }
 
             Rectangle {
-                anchors.fill: parent
-                radius: root.cardRadius
-                color: root.tint(root.cBg, root.aBg)
+                id: glass
+                visible: root.showBackground && root.full.background
+                x: card.at("body", "x"); y: card.at("body", "y")
+                width: card.at("body", "w"); height: card.at("body", "h")
+                radius: card.at("body", "r")
+                color: root.tint(card.back, root.aBg)
                 border.color: root.tint(root.cBorder, root.aBorder)
                 border.width: root.borderWidth
+            }
+            Loader {
+                anchors.fill: glass
+                active: root.backdrop > 0 && root.full.background
+                sourceComponent: ClippingRectangle {
+                    radius: glass.radius
+                    color: "transparent"
+                    opacity: card.idle ? 0 : root.backdrop * card.trackOpacity
+                    Image { id: blurSrc; anchors.fill: parent; source: card.shownArt; sourceSize: Qt.size(96, 96); fillMode: Image.PreserveAspectCrop; asynchronous: true; visible: false }
+                    MultiEffect { anchors.fill: parent; source: blurSrc; visible: blurSrc.status === Image.Ready; autoPaddingEnabled: false; blurEnabled: true; blur: 1; blurMax: 48; brightness: -0.15 }
+                }
             }
 
             Rectangle {
                 id: hideBtn
                 z: 50
-                visible: root.collapseEnabled && opacity > 0
+                visible: root.canCollapse && opacity > 0
                 width: root.hideButtonSize
                 height: width
                 radius: width / 2
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 8
+                x: card.at("hide", "x"); y: card.at("hide", "y")
                 color: root.tint(root.cVolumeBg, root.aVolumeBg)
                 opacity: (card.collapsed || root.hideButtonAlways || cardHover.hovered) ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: root.buttonAnimMs } }
@@ -441,15 +541,17 @@ Item {
                 visible: opacity > 0
                 Behavior on opacity { NumberAnimation { duration: root.fadeMs } }
 
-                Rectangle {
+                PlayerDecor { player: root; card: card_.ref; place: root.full; opacity: card.contentFade; visible: opacity > 0 }
+
+                ClippingRectangle {
                     id: art
-                    visible: root.showCover
-                    x: root.coverMargin; y: root.coverMargin * (0.5 + 0.5 * card.shownT)
-                    width: parent.width - 2 * root.coverMargin
-                    height: root.showCover ? width * card.shownT : 0
-                    radius: root.coverRadius
+                    visible: root.showCover && width > 1 && height > 1
+                    x: card.px("cover"); y: card.py("cover")
+                    width: card.at("cover", "w")
+                    height: card.at("cover", "h")
+                    scale: card.ps("cover")
+                    radius: Math.min(card.at("cover", "r"), height / 2)
                     color: root.tint(root.cCover, root.aCover)
-                    clip: true
                     opacity: card.trackOpacity
                     transform: Translate { x: card.trackShift }
 
@@ -471,21 +573,62 @@ Item {
                     }
                 }
 
+                PlayerDecor { over: true; player: root; card: card_.ref; place: root.full; opacity: card.contentFade; visible: opacity > 0 }
+
+                Item {
+                    id: ring
+                    readonly property real line: root.progressHeight * (ringMouse.hot || card.seeking ? 1.8 : 1)
+                    readonly property real rad: width / 2 - 6
+                    property real frac: card.posFrac
+                    Behavior on frac { enabled: root.progressAnimMs > 0 && !card.seeking && !changeAnim.running; NumberAnimation { duration: root.progressAnimMs } }
+                    visible: root.full.ring && root.showProgress && card.contentFade > 0
+                    opacity: card.contentFade
+                    x: root.full.body.x; y: root.full.body.y
+                    width: root.full.body.w; height: root.full.body.h
+                    Shape {
+                        anchors.fill: parent
+                        preferredRendererType: Shape.CurveRenderer
+                        ShapePath {
+                            fillColor: "transparent"; strokeWidth: ring.line; strokeColor: root.tint(card.accent, root.aProgressTrack)
+                            PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.rad; radiusY: ring.rad; startAngle: -90; sweepAngle: 360 }
+                        }
+                        ShapePath {
+                            fillColor: "transparent"; strokeWidth: ring.line; strokeColor: root.tint(card.accent, root.aProgress); capStyle: ShapePath.RoundCap
+                            PathAngleArc { centerX: ring.width / 2; centerY: ring.height / 2; radiusX: ring.rad; radiusY: ring.rad; startAngle: -90; sweepAngle: 360 * ring.frac }
+                        }
+                    }
+                    MouseArea {
+                        id: ringMouse
+                        property bool hot: false
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        preventStealing: true
+                        cursorShape: hot ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        function near(m) { const d = Math.hypot(m.x - width / 2, m.y - height / 2); return d > ring.rad - 12 && d < ring.rad + 10; }
+                        function frac(m) { const a = Math.atan2(m.x - width / 2, height / 2 - m.y) / (2 * Math.PI); return a < 0 ? a + 1 : a; }
+                        onExited: hot = false
+                        onPressed: (m) => {
+                            if (!near(m) || !card.player || !card.player.canSeek || card.player.length <= 0) { m.accepted = false; return; }
+                            seekRelease.stop(); card.seeking = true; card.seekFrac = frac(m);
+                        }
+                        onPositionChanged: (m) => { if (pressed && card.seeking) card.seekFrac = frac(m); else hot = near(m); }
+                        onReleased: if (card.seeking) { card.seekTo(card.seekFrac); seekRelease.restart(); }
+                        onCanceled: card.seeking = false
+                    }
+                }
+
                 Item {
                     id: volBox
 
                     readonly property bool supported: card.player !== null && card.player.volumeSupported
-                    readonly property real shown: card.volDragging ? card.volLocal : (supported ? Math.min(1, card.player.volume) : 0)
+                    readonly property real shown: card.volDragging ? card.volLocal : (supported ? Math.min(1, card.player.volume) : card.sample ? 0.6 : 0)
 
-                    visible: root.volumeShow && supported && opacity > 0
-                    anchors.left: art.left
-                    anchors.right: art.right
-                    anchors.bottom: art.bottom
-                    anchors.leftMargin: root.volumeMargin
-                    anchors.rightMargin: root.volumeMargin
-                    anchors.bottomMargin: root.volumeMargin
+                    visible: root.volumeShow && (supported || card.sample) && opacity > 0
+                    x: root.full.volume.x + root.part("volumeX", 0); y: root.full.volume.y + root.part("volumeY", 0)
+                    width: root.full.volume.w
+                    scale: root.part("volumeSize", 1)
                     height: root.volumeHeight
-                    opacity: ((root.volumeAlways || cardHover.hovered || card.volDragging) ? 1 : 0) * card.contentFade
+                    opacity: ((root.volumeAlways || root.showAll || cardHover.hovered || card.volDragging) ? 1 : 0) * card.contentFade
                     Behavior on opacity { NumberAnimation { duration: root.buttonAnimMs } }
 
                     Timer {
@@ -540,20 +683,20 @@ Item {
                             width: parent.width
                             height: root.progressHeight
                             radius: height / 2
-                            color: root.tint(root.cProgress, root.aProgressTrack)
+                            color: root.tint(card.accent, root.aProgressTrack)
 
                             Rectangle {
                                 id: volFill
                                 height: parent.height
                                 radius: height / 2
-                                color: root.tint(root.cProgress, root.aProgress)
+                                color: root.tint(card.accent, root.aProgress)
                                 width: parent.width * volBox.shown
                             }
                             Rectangle {
                                 width: root.seekKnobSize
                                 height: width
                                 radius: width / 2
-                                color: root.tint(root.cProgress, 1)
+                                color: root.tint(card.accent, 1)
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: volFill.width - width / 2
                                 scale: card.volDragging ? 1.3 : (volMouse.containsMouse ? 1.1 : 0.8)
@@ -584,29 +727,50 @@ Item {
 
                 Column {
                     id: info
-                    anchors.top: art.bottom
-                    anchors.topMargin: (root.showCover ? 14 : root.coverMargin) * card.shownT
-                    anchors.left: art.left
-                    anchors.right: art.right
-                    anchors.rightMargin: (root.hideButtonSize + 6) * (1 - card.shownT)
+                    readonly property int align: root.textAlign === "center" || (root.textAlign === "auto" && root.full.info.center) ? Text.AlignHCenter : root.textAlign === "right" ? Text.AlignRight : Text.AlignLeft
+                    x: card.px("info"); y: card.py("info")
+                    width: card.at("info", "w")
+                    scale: card.ps("info")
                     spacing: 2
                     opacity: card.trackOpacity
                     transform: Translate { x: card.trackShift }
 
-                    Text {
+                    Item {
+                        id: titleBox
+                        readonly property bool rolls: root.marquee && titleText.implicitWidth > width + 1 && !card.idle
+                        property real roll: 0
+                        visible: root.showTitle || card.shownT < 1
                         width: parent.width
-                        text: card.shownTitle || root.unknownTrackText
-                        color: root.tint(root.cText, root.aTitle)
-                        font.family: root.fontFamily || Qt.application.font.family
-                        font.pixelSize: root.titleSize
-                        font.bold: true
-                        elide: Text.ElideRight
+                        height: titleText.implicitHeight
+                        clip: rolls
+                        Text {
+                            id: titleText
+                            x: titleBox.rolls ? -titleBox.roll * (implicitWidth - titleBox.width) : 0
+                            width: titleBox.rolls ? implicitWidth : titleBox.width
+                            text: card.shownTitle || (card.sample ? "Track title" : root.unknownTrackText)
+                            color: root.tint(root.cText, root.aTitle)
+                            font.family: root.fontFamily || Qt.application.font.family
+                            font.pixelSize: Math.round(root.titleSize * card.at("info", "k"))
+                            font.bold: true
+                            elide: Text.ElideRight
+                            horizontalAlignment: info.align
+                        }
+                        SequentialAnimation on roll {
+                            running: titleBox.rolls && card.playing
+                            loops: Animation.Infinite
+                            PauseAnimation { duration: 1800 }
+                            NumberAnimation { from: 0; to: 1; duration: Math.max(600, (titleText.implicitWidth - titleBox.width) * 28) }
+                            PauseAnimation { duration: 1400 }
+                            NumberAnimation { to: 0; duration: 700; easing.type: Easing.InOutCubic }
+                        }
                     }
                     Text {
                         width: parent.width
                         opacity: card.contentFade
                         height: implicitHeight * card.contentFade
-                        text: card.shownArtist
+                        visible: root.showArtist
+                        horizontalAlignment: info.align
+                        text: card.shownArtist || (card.sample ? "Artist" : "")
                         color: root.tint(root.cText, root.aArtist)
                         font.family: root.fontFamily || Qt.application.font.family
                         font.pixelSize: root.artistSize
@@ -616,11 +780,66 @@ Item {
 
                 Item {
                     id: progress
-                    anchors.top: info.bottom
-                    anchors.topMargin: 8 + 6 * card.shownT
-                    anchors.left: art.left
-                    anchors.right: art.right
+                    visible: root.showProgress && opacity > 0
+                    opacity: root.full.ring ? 1 - card.contentFade : 1
+                    x: card.px("progress"); y: card.py("progress")
+                    width: card.at("progress", "w")
+                    scale: card.ps("progress")
                     height: 14
+
+                    Loader {
+                        anchors.fill: parent
+                        active: root.progressStyle === "wave"
+                        sourceComponent: Item {
+                            id: wave
+                            // length of one wave, it runs only while the music plays
+                            readonly property real len: 22
+                            property real amp: card.playing ? 3.5 : 0
+                            Behavior on amp { NumberAnimation { duration: 400 } }
+                            property real phase: 0
+                            NumberAnimation on phase { from: 0; to: 1; duration: 1100; loops: Animation.Infinite; running: card.playing && wave.visible }
+                            Item {
+                                width: Math.max(0, fill.width)
+                                height: parent.height
+                                clip: true
+                                Shape {
+                                    x: -wave.phase * wave.len
+                                    height: parent.height
+                                    preferredRendererType: Shape.CurveRenderer
+                                    ShapePath {
+                                        fillColor: "transparent"; strokeWidth: root.progressHeight; strokeColor: root.tint(card.accent, root.aProgress); capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                                        PathPolyline {
+                                            path: {
+                                                const l = [];
+                                                for (let x = 0; x <= track.width + wave.len; x += 2) l.push(Qt.point(x, 7 + Math.sin(x / wave.len * 2 * Math.PI) * wave.amp));
+                                                return l;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Loader {
+                        anchors.fill: parent
+                        active: root.progressStyle === "segments"
+                        sourceComponent: Row {
+                            id: segs
+                            readonly property int n: Math.max(2, root.progressSegments)
+                            spacing: 2
+                            Repeater {
+                                model: segs.n
+                                Rectangle {
+                                    required property int index
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.max(1, (track.width - 2 * (segs.n - 1)) / segs.n)
+                                    height: root.progressHeight * 2
+                                    radius: Math.min(width, height) / 3
+                                    color: root.tint(card.accent, fill.width > index / segs.n * track.width + 0.5 ? root.aProgress : root.aProgressTrack)
+                                }
+                            }
+                        }
+                    }
 
                     Rectangle {
                         id: track
@@ -628,19 +847,20 @@ Item {
                         width: parent.width
                         height: (progressMouse.containsMouse || card.seeking) ? root.progressHeight * 1.8 : root.progressHeight
                         radius: height / 2
-                        color: root.tint(root.cProgress, root.aProgressTrack)
+                        color: root.progressStyle === "segments" ? "transparent" : root.tint(card.accent, root.aProgressTrack)
                         Behavior on height { NumberAnimation { duration: root.buttonAnimMs; easing.type: Easing.OutCubic } }
 
                         Rectangle {
                             id: fill
                             height: parent.height
                             radius: height / 2
-                            color: root.tint(root.cProgress, root.aProgress)
+                            opacity: root.progressStyle === "line" ? 1 : 0
+                            color: root.tint(card.accent, root.aProgress)
                             width: card.seeking
                                 ? parent.width * card.seekFrac
                                 : ((card.player && card.player.length > 0)
                                     ? parent.width * Math.min(1, (card.player.position + ((card.player.isPlaying && root.progressAnimMs > 0) ? root.progressAnimMs / 1000 : 0)) / card.player.length)
-                                    : 0)
+                                    : card.sample ? parent.width * 0.4 : 0)
                             Behavior on width {
                                 enabled: root.progressAnimMs > 0 && !changeAnim.running && !card.seeking
                                 NumberAnimation { duration: root.progressAnimMs; easing.type: Easing.Linear }
@@ -651,7 +871,7 @@ Item {
                             width: root.seekKnobSize
                             height: width
                             radius: width / 2
-                            color: root.tint(root.cProgress, 1)
+                            color: root.tint(card.accent, 1)
                             anchors.verticalCenter: parent.verticalCenter
                             x: Math.max(0, Math.min(parent.width, fill.width)) - width / 2
                             opacity: (progressMouse.containsMouse || card.seeking) ? 1 : 0
@@ -707,20 +927,20 @@ Item {
                 Item {
                     visible: root.showTime && opacity > 0
                     opacity: card.contentFade
-                    anchors.top: progress.bottom
-                    anchors.left: art.left
-                    anchors.right: art.right
+                    x: card.px("time"); y: card.py("time")
+                    width: card.at("time", "w")
+                    scale: card.ps("time")
                     height: 14
                     Text {
                         anchors.left: parent.left
-                        text: card.player ? root.fmt(card.seeking ? card.seekFrac * card.player.length : card.player.position) : ""
+                        text: card.player ? root.fmt(card.seeking ? card.seekFrac * card.player.length : card.player.position) : card.sample ? "1:23" : ""
                         color: root.tint(root.cText, root.aTime)
                         font.family: root.fontFamily || Qt.application.font.family
                         font.pixelSize: root.timeSize
                     }
                     Text {
                         anchors.right: parent.right
-                        text: card.player ? root.fmt(card.player.length) : ""
+                        text: card.player ? root.fmt(card.player.length) : card.sample ? "3:27" : ""
                         color: root.tint(root.cText, root.aTime)
                         font.family: root.fontFamily || Qt.application.font.family
                         font.pixelSize: root.timeSize
@@ -728,16 +948,38 @@ Item {
                 }
 
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: root.compactButtonsBottomMargin + (root.buttonsBottomMargin - root.compactButtonsBottomMargin) * card.shownT
-                    spacing: Math.max(0, (art.width - prevBtn.width - playBtn.width - nextBtn.width) / 2) * (1 - card.shownT) + root.buttonSpacing * card.shownT
+                    id: buttons
+                    readonly property real k: root.full.buttons.k
+                    visible: root.showButtons
+                    x: card.px("buttons") - card.at("buttons", "al") * width
+                    y: card.at("buttons", "cy") + root.part("buttonsY", 0) * card.shownT - height / 2
+                    scale: card.ps("buttons")
+                    spacing: Math.max(0, (root.small.cover.w - prevBtn.width - playBtn.width - nextBtn.width) / 2) * (1 - card.shownT) + root.buttonSpacing * k * card.shownT
 
+                    Text {
+                        id: shuffleBtn
+                        readonly property bool on: card.player !== null && card.player.shuffleSupported && card.player.shuffle
+                        visible: root.showExtra && card.shownT > 0.6 && (card.sample || (card.player !== null && card.player.shuffleSupported))
+                        text: "󰒝"
+                        color: root.tint(on ? card.accent : root.cIcon, on ? 1 : root.aIcon * 0.6)
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: root.iconSize * buttons.k * 0.72
+                        anchors.verticalCenter: parent.verticalCenter
+                        scale: shuffleBtnMouse.pressed ? root.pressScale : (shuffleBtnMouse.containsMouse ? root.hoverScale : 1)
+                        Behavior on scale { NumberAnimation { duration: root.buttonAnimMs; easing.type: Easing.OutBack } }
+                        MouseArea {
+                            id: shuffleBtnMouse
+                            anchors.fill: parent; anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (card.player && card.player.canControl) card.player.shuffle = !card.player.shuffle
+                        }
+                    }
                     Text {
                         id: prevBtn
                         property real nudge: 0
                         text: "⏮"; color: root.tint(root.cIcon, root.aIcon)
-                        font.pixelSize: root.compactIconSize + (root.iconSize - root.compactIconSize) * card.shownT
+                        font.pixelSize: root.compactIconSize + (root.iconSize * buttons.k - root.compactIconSize) * card.shownT
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: (card.player && card.player.canGoPrevious) ? 1 : 0.35
                         scale: prevMouse.pressed ? root.pressScale : (prevMouse.containsMouse ? root.hoverScale : 1)
@@ -762,7 +1004,7 @@ Item {
                     }
                     Rectangle {
                         id: playBtn
-                        width: root.compactPlayButtonSize + (root.playButtonSize - root.compactPlayButtonSize) * card.shownT
+                        width: root.compactPlayButtonSize + (root.playButtonSize * buttons.k - root.compactPlayButtonSize) * card.shownT
                         height: width
                         radius: width / 2
                         color: root.tint(root.cButton, root.aButton)
@@ -774,7 +1016,7 @@ Item {
                             anchors.centerIn: parent
                             text: (card.player && card.player.isPlaying) ? "⏸" : "▶"
                             color: root.tint(root.cIcon, root.aIcon)
-                            font.pixelSize: root.compactPlayIconSize + (root.playIconSize - root.compactPlayIconSize) * card.shownT
+                            font.pixelSize: root.compactPlayIconSize + (root.playIconSize * buttons.k - root.compactPlayIconSize) * card.shownT
                         }
                         MouseArea {
                             id: playMouse
@@ -791,7 +1033,7 @@ Item {
                         id: nextBtn
                         property real nudge: 0
                         text: "⏭"; color: root.tint(root.cIcon, root.aIcon)
-                        font.pixelSize: root.compactIconSize + (root.iconSize - root.compactIconSize) * card.shownT
+                        font.pixelSize: root.compactIconSize + (root.iconSize * buttons.k - root.compactIconSize) * card.shownT
                         anchors.verticalCenter: parent.verticalCenter
                         opacity: (card.player && card.player.canGoNext) ? 1 : 0.35
                         scale: nextMouse.pressed ? root.pressScale : (nextMouse.containsMouse ? root.hoverScale : 1)
@@ -814,6 +1056,25 @@ Item {
                             }
                         }
                     }
+                    Text {
+                        id: loopBtn
+                        readonly property bool on: card.player !== null && card.player.loopSupported && card.player.loopState !== MprisLoopState.None
+                        visible: root.showExtra && card.shownT > 0.6 && (card.sample || (card.player !== null && card.player.loopSupported))
+                        text: card.player !== null && card.player.loopSupported && card.player.loopState === MprisLoopState.Track ? "󰑘" : "󰑖"
+                        color: root.tint(on ? card.accent : root.cIcon, on ? 1 : root.aIcon * 0.6)
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: root.iconSize * buttons.k * 0.72
+                        anchors.verticalCenter: parent.verticalCenter
+                        scale: loopBtnMouse.pressed ? root.pressScale : (loopBtnMouse.containsMouse ? root.hoverScale : 1)
+                        Behavior on scale { NumberAnimation { duration: root.buttonAnimMs; easing.type: Easing.OutBack } }
+                        MouseArea {
+                            id: loopBtnMouse
+                            anchors.fill: parent; anchors.margins: -6
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (card.player && card.player.canControl) card.player.loopState = card.player.loopState === MprisLoopState.None ? MprisLoopState.Playlist : card.player.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
+                        }
+                    }
                 }
             }
 
@@ -832,10 +1093,11 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         opacity: card.contentFade
                         height: implicitHeight * card.contentFade
+                        visible: root.playerH >= 120
                         text: root.idleIcon
                         color: root.tint(root.cText, 0.5)
                         font.family: root.fontFamily || Qt.application.font.family
-                        font.pixelSize: root.idleIconSize
+                        font.pixelSize: Math.min(root.idleIconSize, root.playerH * 0.4)
 
                         SequentialAnimation on scale {
                             running: root.idlePulse && idleContent.visible

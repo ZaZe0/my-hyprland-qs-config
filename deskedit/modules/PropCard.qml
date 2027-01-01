@@ -16,6 +16,8 @@ Rectangle {
     signal done()
     signal removeAsked()
     signal copyAsked()
+    property bool parts: false
+    signal partsAsked()
     signal ask(string mode, int index)
 
     width: conf.num("panel.cardWidth", 340)
@@ -140,6 +142,8 @@ Rectangle {
         visible: card.kind !== "parallax" && card.kind !== "cursor"
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
         spacing: 6
+        Btn { conf: card.conf; visible: card.kind === "player"; active: card.parts; label: "Move parts"; onClicked: { card.done(); card.partsAsked() } }
+        Btn { conf: card.conf; visible: card.parts; label: "Reset"; onClicked: { card.done(); card.store.resetParts(card.wid) } }
         Btn { conf: card.conf; label: "Copy"; onClicked: { card.done(); card.copyAsked() } }
         Btn { conf: card.conf; visible: card.store.isItem(card.wid); label: "Another file…"; onClicked: { card.done(); card.ask("replace", -1) } }
         Btn { conf: card.conf; visible: card.store.canRemove(card.wid); tint: card.conf.cDanger; label: "Delete"; onClicked: card.removeAsked() }

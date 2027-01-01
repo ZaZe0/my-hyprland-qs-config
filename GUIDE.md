@@ -55,19 +55,16 @@ bind = SUPER, C, exec, qs -p ~/.config/quickshell/calendar/shell.qml ipc call ca
 bind = SUPER CTRL, V, exec, qs -p ~/.config/quickshell/clipboard/shell.qml ipc call clipboard toggle
 ```
 
-If your config is `hyprland.lua`:
+`hyprland.lua`:
 
 ```lua
 hl.bind("SUPER + A", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle"))
+hl.bind("SUPER + S", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/sysmon/shell.qml ipc call sysmon toggle"))
+hl.bind("SUPER + C", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/calendar/shell.qml ipc call calendar toggle"))
+hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/clipboard/shell.qml ipc call clipboard toggle"))
 ```
 
-Autostart there:
-
-```lua
-hl.on("hyprland.start", function()
-  hl.exec_cmd("qs -p ~/.config/quickshell/sidepanel/shell.qml")
-end)
-```
+Autostart for both is in the [README](README.md#install).
 
 Calendar on the waybar clock:
 
@@ -151,6 +148,7 @@ Change `visualizer.style`:
 
 ### Player and lyrics
 
+- Eight looks in `player.style`: `card` `row` `bar` `poster` `vinyl` `circle` `cassette` `minimal`. Pick one in [deskedit](docs/deskedit.md#the-player), it sets the right size too.
 - Scroll over the card to change the volume.
 - Hold the fold button for a second to fold all cards.
 - Lyrics too early or too late? `lyrics.sync.offsetMs`, plus is earlier.
@@ -183,7 +181,7 @@ Drag to move, drag the dot to resize, `Ctrl+S` saves, `Esc` exits. Copies, layer
 
 ### Hide the cursor
 
-Uncomment `cursor` at the end of the file. `idle` hides it when you don't move, `hidden` always. It works over the wallpaper only.
+Set `cursor.enabled` to `true` at the end of the file. `idle` hides it when you don't move, `hidden` always. It works over the wallpaper only.
 
 ## Side panel
 

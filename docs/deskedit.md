@@ -67,6 +67,14 @@ All settings of the selected widget, in groups. Click a group to open it. Small 
 
 The folders at the top of the picker are `add.places` in `deskedit/settings.json`.
 
+## The player
+
+`Style` changes the whole look, and the size with it. The center stays in place.
+
+`Move parts` shows a frame around every part: cover, title, seek bar, time, buttons, volume. Drag a part to move it, drag the dot to scale it, arrows work too. Click `Move parts` again or press `Esc` when you are done. `Reset` puts everything back, only for this style.
+
+If nothing plays, it shows a sample track, so you see what you are doing.
+
 ## Copies
 
 `Copy` makes one more of the selected widget. Two clocks with different formats, lyrics on two sides, whatever. A copy lives its own life, changes in the original don't touch it.

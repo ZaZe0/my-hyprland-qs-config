@@ -20,7 +20,7 @@ PanelWindow {
 
     Config { id: theme }
     Store { id: db; conf: theme; dir: win.wallDir; geo: link.geo }
-    Link { id: link; dir: win.wallDir; screenName: win.screen ? win.screen.name : ""; draft: win.live && db.draft ? db.draft.slice(0, -1) + ',"_live":true}' : db.draft }
+    Link { id: link; dir: win.wallDir; screenName: win.screen ? win.screen.name : ""; draft: (win.live || win.parts) && db.draft ? db.draft.slice(0, -1) + (win.live ? ',"_live":true}' : ',"_parts":true}') : db.draft }
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -49,6 +49,13 @@ PanelWindow {
 
     function select(id) { keys.forceActiveFocus(); selected = id; sure = false }
     property int layerAt: -1
+
+    property bool parts: false
+    property string part: ""
+    readonly property var partBoxes: parts && link.geo && link.geo.items[selected] && link.geo.items[selected].parts || ({})
+    readonly property string partKey: Object.keys(partBoxes).join(",")
+    onSelectedChanged: { parts = false; part = "" }
+    function pickPart(p) { keys.forceActiveFocus(); part = p; sure = false }
     function askFile(mode, index) { keys.forceActiveFocus(); picker.mode = mode; layerAt = index; adding = true }
     function short(file) {
         const home = Quickshell.env("HOME")
@@ -161,11 +168,17 @@ PanelWindow {
             if (ctrl && (k === Qt.Key_Z || sc === 52)) { if (ev.modifiers & Qt.ShiftModifier) db.redo(); else db.undo() }
             else if (ctrl && (k === Qt.Key_Y || sc === 29)) db.redo()
             else if (ctrl && (k === Qt.Key_S || sc === 39)) win.save()
-            else if (k === Qt.Key_Escape) { if (win.adding) win.adding = false; else win.leave() }
-            else if (k === Qt.Key_Delete) win.removeSelected()
+            else if (k === Qt.Key_Escape) { if (win.adding) win.adding = false; else if (win.parts) { win.parts = false; win.part = "" } else win.leave() }
+            else if (k === Qt.Key_Delete) { if (!win.parts) win.removeSelected() }
             else if (k === Qt.Key_Tab || k === Qt.Key_Backtab) {
                 const l = db.allIds
                 if (l.length) win.select(l[(l.indexOf(win.selected) + (k === Qt.Key_Tab ? 1 : l.length - 1) + l.length) % l.length])
+            }
+            else if (dir && win.parts) {
+                if (!win.part) return
+                const a = db.partAt(win.selected, win.part)
+                db.mark("part:" + win.part)
+                db.setPart(win.selected, win.part, { x: a.x + dir[0] * n, y: a.y + dir[1] * n })
             }
             else if (dir && win.selected && db.frame(win.selected)) {
                 db.mark("keys:" + win.selected)
@@ -174,15 +187,22 @@ PanelWindow {
             else ev.accepted = false
         }
 
-        MouseArea { anchors.fill: parent; onPressed: win.select("") }
+        MouseArea { anchors.fill: parent; onPressed: if (win.parts) win.part = ""; else win.select("") }
 
         Item {
             id: frames
-            visible: !win.live
+            visible: !win.live && !win.parts
             anchors.fill: parent
             Repeater {
                 model: db.ids
                 Frame { conf: theme; store: db; host: win }
+            }
+        }
+        Item {
+            anchors.fill: parent
+            Repeater {
+                model: win.partKey ? win.partKey.split(",") : []
+                PartFrame { conf: theme; store: db; host: win }
             }
         }
         Repeater {
@@ -212,6 +232,12 @@ PanelWindow {
             y: Math.max(minY, (parent.height - height) / 2)
             onDone: keys.forceActiveFocus()
             onCopyAsked: win.copySelected()
+            parts: win.parts
+            onPartsAsked: {
+                win.parts = !win.parts
+                win.part = ""
+                win.note = win.parts ? "Drag the parts of the player, the dot is for size, Esc when done" : ""
+            }
             onAsk: (m, i) => win.askFile(m, i)
             onRemoveAsked: win.removeSelected()
         }

@@ -26,6 +26,10 @@
 |---|---|
 | ![](screenshots/desktop.jpg) | ![](screenshots/deskedit.jpg) |
 
+One track, eight players:
+
+<img src="screenshots/players.gif" width="100%" alt="player styles">
+
 Same mouse, same wallpaper, four of the nine ways the layers can move:
 
 <img src="screenshots/spread.gif" width="100%" alt="spread styles">
@@ -121,6 +125,24 @@ exec-once = qs -p ~/.config/quickshell/pet/shell.qml
 exec-once = qs -p ~/.config/quickshell/clipboard/shell.qml
 exec-once = wl-paste --type text --watch cliphist store
 exec-once = wl-paste --type image --watch cliphist store
+```
+
+Or in `hyprland.lua`, if you already have a `hyprland.start` block, put the lines inside it:
+
+```lua
+hl.on("hyprland.start", function()
+  hl.exec_cmd("qs -p ~/.config/quickshell/wallpaper_parallax/shell.qml")
+  hl.exec_cmd("qs -p ~/.config/quickshell/sidepanel/shell.qml")
+  hl.exec_cmd("qs -p ~/.config/quickshell/sysmon/shell.qml")
+  hl.exec_cmd("~/.config/quickshell/sysmon/sysmon-history.sh")
+  hl.exec_cmd("qs -p ~/.config/quickshell/calendar/shell.qml")
+  hl.exec_cmd("qs -p ~/.config/quickshell/pet/shell.qml")
+
+  -- clipboard history
+  hl.exec_cmd("qs -p ~/.config/quickshell/clipboard/shell.qml")
+  hl.exec_cmd("wl-paste --type text --watch cliphist store")
+  hl.exec_cmd("wl-paste --type image --watch cliphist store")
+end)
 ```
 
 Open a panel (works for `sidepanel`, `sysmon`, `calendar`, `clipboard` and `pet`):

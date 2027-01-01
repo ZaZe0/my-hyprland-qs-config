@@ -31,13 +31,19 @@
       { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer07.png", "crop": true }
     ],
 
-    // how the layers follow the mouse. some styles have their own options, add them if you need:
-    // spring and swirl: "bounce" 0..0.95 (0.6), snake: "lag" (4), edges: "deadZone" 0..0.95 (0.35),
-    // drift: "drift" 0..1 (0.5) and "driftSec" (24). drift never stops, so it eats more gpu
+    // how the layers follow the mouse. drift never stops, so it eats more gpu
     "motion": "smooth", // "smooth", "spring", "snake", "swirl", "push", "edges", "drift"
     "axis": "both",     // "both", "x", "y"
-    // who goes where, works with any motion. opposite also has "pivot" 0.05..0.95 (0.5) and "backForce" 0..1 (1)
+    // who goes where, works with any motion
     "spread": "normal", // "normal", "opposite", "reverse", "alternate", "fan", "side", "spiral", "sandwich", "weave"
+    // these belong to one motion or spread, the others ignore them
+    "bounce": 0.6,      // spring, swirl: 0..0.95
+    "lag": 4,           // snake: how late the far layers are
+    "deadZone": 0.35,   // edges: calm middle, 0..0.95
+    "drift": 0.5,       // drift: how much it floats by itself, 0..1
+    "driftSec": 24,     // drift: seconds per circle
+    "pivot": 0.5,       // opposite: depth that stands still, 0.05..0.95
+    "backForce": 1,     // opposite: how hard the far layers go back, 0..1
     "strength": 70,     // how far the closest layer moves, px
     "invert": false,    // true = layers go towards the cursor
     "smoothMs": 500,    // higher = lazier
@@ -107,6 +113,7 @@
       "nut": 0,                      // the thing strings sit on, px
                                      // 0 = no nut, strings come right out of the bars
       "amplitude": 28,               // how wide they swing, px
+      "points": 90,                  // per string, more = smoother and heavier
       "waves": 2,                    // waves on the bass string, every next one gets +1
       "speed": 28,                   // wobble speed
       "sensitivity": 8,              // how easily sound plucks a string
@@ -169,7 +176,7 @@
     "cava": {
       "framerate": 60,
       "noiseReduction": 77,
-      "input": "pipewire",
+      "input": "pipewire",  // or pulse, alsa, jack, fifo, sndio, oss, portaudio
       "source": "auto"
     }
   },
@@ -203,6 +210,25 @@
     "y": 850,
     "width": 200,
     "height": 350,
+    // every style has its own size: card 200x350, row 440x160, bar 640x76, poster 280x380,
+    // vinyl 360x420, circle 300x300, cassette 400x260, minimal 420x140.
+    // deskedit sets it for you, by hand change "width" and "height" too
+    "style": "card",
+
+    // move (px) and scale parts of the player, every style keeps its own: cover, info, progress, time, buttons, volume
+    // plus X, Y or Size. like { "vinyl": { "coverX": 10, "buttonsSize": 1.2 }, "card": { "infoY": 4 } }
+    "place": {},
+
+    "progress": {
+      "style": "line",                   // "line", "wave", "segments". circle always has a ring
+      "segments": 28
+    },
+
+    // the record (vinyl) and the reels (cassette)
+    "disc": {
+      "spinSec": 4,                      // seconds per turn, 0 = don't spin
+      "color": "#15151c"
+    },
 
     // one card per audio source
     "stack": {
@@ -217,7 +243,13 @@
 
     "show": {
       "cover": true,
-      "time": true
+      "title": true,
+      "artist": true,
+      "progress": true,
+      "time": true,
+      "buttons": true,
+      "extra": false,                    // shuffle and repeat
+      "background": true
     },
 
     // alpha is 0..1
@@ -233,7 +265,10 @@
       "cover":    "#2a3f6e",  "coverAlpha": 0.2,
       "progress": "#b87a9e",  "progressAlpha": 1.0,  "progressTrackAlpha": 0.25,
       "button":   "#2a3f6e",  "buttonAlpha": 0.26,   "buttonBorderAlpha": 0.35,
-      "icon":     "#dce4f7",  "iconAlpha": 1.0
+      "icon":     "#dce4f7",  "iconAlpha": 1.0,
+
+      "fromCover": false,                // take the colors from the cover, if it is a file on disk
+      "backdrop": 0                      // blurred cover behind the card, 0..1
     },
 
     // px
@@ -262,6 +297,8 @@
 
     "text": {
       "fontFamily": "",                  // "" = system font
+      "align": "auto",                   // "auto" = as in the style, "left", "center", "right"
+      "marquee": false,                  // long titles roll
       "idleText": "Nothing is playing",
       "idleIcon": "♪",
       "coverPlaceholder": "♪",
@@ -466,6 +503,7 @@
   //   "hit": "alpha" | "box",  "hitAlpha": 20,  "pointer": false
   //   video: "volume", "muted", "loop", "autoplay", "speed", "clickToPause",
   //          "controls": true | { "pause", "seek", "volume", "always", "color", ... }
+  //   pictures: "smooth", "animated" (finds out by itself), "playing": false = a frozen gif
   "widgets": {
     "enabled": false,
     "items": [
@@ -499,12 +537,16 @@
     ]
   },
 
+  // copies of the clock, player, lyrics or visualizer. "type" and then the same options,
+  // like { "type": "clock", "x": 300, "y": 200, "format": "dd.MM", "afterLayer": 3 }
+  "copies": [],
 
-  // cursor over the wallpaper, uncomment if you want it to hide
-  // "cursor": {
-  //   "enabled": true,
-  //   "mode": "idle",         // visible / idle / instant / hidden
-  //   "hideAfterMs": 3000,    // idle
-  //   "instantMs": 60         // instant
-  // }
+  // cursor over the wallpaper
+  "cursor": {
+    "enabled": false,
+    "mode": "idle",          // "visible", "idle", "instant" = only while it moves, "hidden"
+    "hideAfterMs": 3000,     // idle
+    "instantMs": 60,         // instant
+    "debug": false
+  }
 }

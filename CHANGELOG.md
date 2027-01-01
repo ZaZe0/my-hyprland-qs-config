@@ -2,6 +2,23 @@
 
 Versions start with 0 because it's still growing. Names and keys in the json files can change between them, so keep a copy of yours before updating.
 
+## v0.4.5
+
+The player got a wardrobe.
+
+New:
+- 8 player styles (`player.style`): card, row, bar, poster, vinyl, circle, cassette, minimal
+- move and scale every part of the player with the mouse, `Move parts` in `deskedit`
+- seek bar as a line, a wave or segments (`player.progress`)
+- colors from the cover and a blurred cover behind the card
+- shuffle and repeat buttons, rolling long titles, text align, and a switch for every part
+- examples for `hyprland.lua` next to every `hyprland.conf` one
+
+Changed:
+- all options of the motion styles, the cursor and copies are now written in `settings.json`, no need to look for them
+
+The default player looks the same as before.
+
 ## v0.4.0
 
 The wallpaper learned to move.

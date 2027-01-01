@@ -145,7 +145,7 @@ Layers count from 0, and 0 is the farthest.
 | `sandwich` | close and far go together, the middle goes back |
 | `weave` | every other layer: left and right, up and down |
 
-Any `motion` works with any `spread`. Options that are not in the file are added by hand:
+Any `motion` works with any `spread`:
 
 ```json
 "motion": "spring",
@@ -220,14 +220,53 @@ The extras: `peaks` are little caps, `pulse` jumps on bass, `silence` hides it w
 
 ## Player
 
+Eight styles, `player.style`:
+
+![player styles](../screenshots/players.gif)
+
+| style | size | what it is |
+|---|---|---|
+| `card` | 200x350 | cover on top, buttons below |
+| `row` | 440x160 | cover on the left |
+| `bar` | 640x76 | thin strip |
+| `poster` | 280x380 | cover on the whole card |
+| `vinyl` | 360x420 | a record slides out of the sleeve and spins |
+| `circle` | 300x300 | round, the ring around it is the seek bar |
+| `cassette` | 400x260 | the reels turn and the tape runs from one to the other |
+| `minimal` | 420x140 | text and a line, no card |
+
+Each style is made for its size, so change `width` and `height` together with `style`. [deskedit](deskedit.md) does it for you. Other sizes work too, everything stretches.
+
 | block | what |
 |---|---|
+| `progress` | seek bar: `line`, `wave` or `segments` |
+| `place` | your own places for the parts, see below |
+| `disc` | color and speed of the record and the reels |
 | `stack` | several players at once: direction, limit, `ignore` |
-| `show` | cover, time |
+| `show` | hide what you don't need, `extra` adds shuffle and repeat |
 | `colors`, `sizes`, `text` | looks |
 | `collapse` | small version of the card |
 | `volume` | slider and mouse wheel |
 | `animation` | all the movement, `enabled: false` = none |
+
+**Move the parts.** Every style remembers its own places. The easy way is `Move parts` in [deskedit](deskedit.md), by hand it looks like this:
+
+```json
+"place": {
+  "vinyl": { "coverX": 10, "coverY": -5, "buttonsSize": 1.2 },
+  "card": { "infoY": 4 }
+}
+```
+
+The parts are `cover`, `info` (title and artist), `progress`, `time`, `buttons` and `volume`. Add `X`, `Y` or `Size` to the name.
+
+**Colors from the cover:** `"fromCover": true` in `colors`. It works when the cover is a file on your disk, browsers usually do that. If it's not, your normal colors stay.
+
+**Blurred cover behind the card:** `"backdrop": 0.8` in `colors`.
+
+**Long titles:** `"marquee": true` in `text` makes them roll.
+
+`bar` and `minimal` don't fold, they are small already.
 
 One player shows up twice? Put its name into `stack.ignore`. Names are in `playerctl -l`.
 

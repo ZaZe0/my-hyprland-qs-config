@@ -38,6 +38,9 @@ function names() { return {
     keepPausedOnSkip: "Stay paused on ⏮ ⏭", appearMs: "Appear, ms", collapseMs: "Fold, ms", trackChangeMs: "Track change, ms", trackSlidePx: "Track slide, px", buttonAnimMs: "Buttons, ms",
     hoverScale: "Hover scale", pressScale: "Press scale", progressAnimMs: "Seek bar, ms", idlePulse: "Idle pulse",
     alwaysVisible: "Always visible", wheel: "Wheel", wheelStep: "Wheel step", margin: "Margin",
+    "player.style": "Style", "disc.spinSec": "Spin, s (0 = still)", "disc.color": "Disc color", "progress.style": "Seek bar style", segments: "Segments", marquee: "Rolling title",
+    title: "Title", artist: "Artist", buttons: "Buttons", "show.progress": "Seek bar", "show.background": "Card background", "show.extra": "Shuffle and repeat",
+    fromCover: "Colors from the cover", backdrop: "Blurred cover behind",
     hideWhenPaused: "Hide on pause", follow: "Follow", server: "Server", timeoutMs: "Timeout, ms", durationTolerance: "Duration tolerance, s", preferSynced: "Prefer synced",
     cleanTitle: "Clean the title", retryMs: "Retry, ms", debounceMs: "Wait after a change, ms", offsetMs: "Lyrics offset, ms", tickMs: "Line check, ms",
     highlight: "Highlight", introFrac: "Intro", outroFrac: "Outro", pauseWeight: "Pause between verses", hintMs: "Hint, ms",
@@ -57,7 +60,7 @@ function groups() { return {
     strings: "Strings", guitar: "Guitar", peaks: "Peaks", pulse: "Bass pulse", silence: "Fade in silence", scroll: "Running wave", glow: "Glow", cava: "Sound (cava)",
     stack: "Several players", show: "What to show", colors: "Colors", sizes: "Sizes", text: "Text", collapse: "Folding", behavior: "Behavior", timing: "Time",
     animation: "Animation", volume: "Volume", source: "Source", fetch: "Lyrics search", sync: "Sync", plain: "Lyrics without timing", layout: "Layout", line: "One line mode",
-    background: "Background", notice: "Notices", texts: "Notice texts"
+    disc: "Vinyl / reels", progress: "Seek bar", place: "Parts: position and size", background: "Background", notice: "Notices", texts: "Notice texts"
 } }
 
 function choices() {
@@ -72,6 +75,9 @@ function choices() {
         "scroll.direction": [["left", "left"], ["right", "right"], ["center", "from the center"], ["edges", "to the center"]],
         "scroll.source": [["average", "all sound"], ["bass", "bass"], ["peak", "the loudest"]],
         "cava.input": ["pipewire", "pulse", "alsa", "jack", "fifo", "sndio", "oss", "portaudio"].map(x => [x, x]),
+        "player.style": [["card", "card"], ["row", "row"], ["bar", "bar"], ["poster", "poster"], ["vinyl", "vinyl"], ["circle", "circle"], ["cassette", "cassette"], ["minimal", "text only"]],
+        "progress.style": [["line", "line"], ["wave", "wave"], ["segments", "segments"]],
+        "player.text.align": [["auto", "as in the style"], ["left", "left"], ["center", "center"], ["right", "right"]],
         "stack.direction": [["right", "right"], ["left", "left"], ["down", "down"], ["up", "up"], ["both-horizontal", "both sides"], ["both-vertical", "up and down"]],
         "silence.follow": [["sound", "sound"], ["player", "player"]],
         "plain.mode": [["estimate", "estimate"], ["hidden", "hide"]],
@@ -94,6 +100,7 @@ function limits() { return {
     introFrac: [0, 0.9, 0.01], outroFrac: [0, 0.9, 0.01], wheelStep: [0.01, 1, 0.01], depth: [0, 1, 0.05], hoverScale: [0.5, 3, 0.02], pressScale: [0.1, 1, 0.02],
     currentScale: [0.5, 4, 0.05], nextScale: [0.1, 3, 0.05], fallSpeed: [0.01, 20, 0.1], hum: [0, 5, 0.05], strings: [1, 40, 1], "font.size": [8, 2000, 1],
     pivot: [0.05, 0.95, 0.05], backForce: [0, 1, 0.05], bounce: [0, 0.95, 0.05], lag: [1, 20, 0.5], deadZone: [0, 0.95, 0.05], drift: [0, 1, 0.05], driftSec: [1, 600, 1],
+    backdrop: [0, 1, 0.05], segments: [2, 200, 1], "disc.spinSec": [0, 60, 0.5],
     "video.speed": [0.1, 8, 0.1], "layer.speed": [-2000, 2000, 1], "layer.scale": [0.05, 20, 0.05]
 } }
 
@@ -106,6 +113,9 @@ function extra(kind, w, h) {
     if (kind === "image" || kind === "video") return Object.assign({ "onClick.left": "", "onClick.right": "", "onClick.middle": "" }, place)
     return place
 }
+
+function playerSizes() { return { card: [200, 350], row: [440, 160], bar: [640, 76], poster: [280, 380], vinyl: [360, 420], circle: [300, 300], cassette: [400, 260], minimal: [420, 140] } }
+function partNames() { return { cover: "Cover", info: "Title", progress: "Seek bar", time: "Time", buttons: "Buttons", volume: "Volume" } }
 
 function build(kind, sec, defs, notes, w, h) {
     sec = sec || {}
@@ -137,19 +147,22 @@ function build(kind, sec, defs, notes, w, h) {
         kind === "image" ? ["loop", "muted", "volume", "autoplay", "clickToPause", "speed", "controls"] : kind === "video" ? ["smooth", "animated", "playing", "hitAlpha"] : [])
     const styles = { wave: ["wave", "ribbons"], blocks: ["blocks"], dots: ["dots"], lollipop: ["lollipop"], circle: ["circle"], strings: ["strings"], guitar: ["guitar"], peaks: ["bars", "wave", "blocks", "dots", "lollipop"] }
     const motions = { bounce: "spring swirl", lag: "snake", deadZone: "edges", drift: "drift", driftSec: "drift" }
-    const st = String(sec.style || "bars"), out = [], at = {}
+    const st = String(sec.style || (kind === "player" ? "card" : "bars")), out = [], at = {}
     for (const t in all) {
         const dot = t.indexOf("."), g = dot < 0 ? "" : t.slice(0, dot), key = t.slice(dot + 1)
         if (!g && skip.indexOf(t) >= 0) continue
         if (item && g && g !== "onClick" && g !== "controls") continue
         if (kind === "image" && g === "controls") continue
         if (kind === "visualizer" && styles[g] && styles[g].indexOf(st) < 0) continue
+        if (g === "place") continue
+        if (kind === "player" && g === "disc" && st !== "vinyl" && st !== "cassette") continue
+        if (kind === "player" && g === "collapse" && (st === "bar" || st === "minimal")) continue
         if (kind === "parallax" && motions[t] && motions[t].split(" ").indexOf(String(sec.motion || "smooth")) < 0) continue
         if (kind === "parallax" && (t === "pivot" || t === "backForce") && sec.spread !== "opposite") continue
         const cur = g ? (sec[g] && typeof sec[g] === "object" ? sec[g][key] : undefined) : sec[t]
         const def = all[t].def, sample = def !== undefined && def !== null ? def : cur
-        const r = { t: t, label: N[t] || N[key] || key, note: (notes[t] || "").replace(/\s*--.*$/, ""), def: def === undefined ? null : def }
-        const ch = t === "mode" && kind !== "cursor" ? null : C[t]
+        const r = { t: t, label: N[kind + "." + t] || N[t] || N[key] || key, note: (notes[t] || "").replace(/\s*--.*$/, ""), def: def === undefined ? null : def }
+        const ch = t === "mode" && kind !== "cursor" ? null : C[kind + "." + t] || C[t]
         if (ch) { r.type = "choice"; r.list = kind === "video" && t === "fit" ? ch.slice(0, 3) : ch; if (r.def === null) r.def = ch[0][0] }
         else if (g === "onClick") r.type = "cmd"
         else if (t === "followLayer" || (kind === "layer" && t === "depth")) { r.type = "optnum"; r.hint = "auto" }
@@ -168,6 +181,16 @@ function build(kind, sec, defs, notes, w, h) {
         else r.type = "text"
         if (at[g] === undefined) { at[g] = out.length; out.push({ key: g, title: G[g] || g, rows: [] }) }
         out[at[g]].rows.push(r)
+    }
+    if (kind === "player") {
+        const PN = partNames(), rows = []
+        for (const k in PN) {
+            if (k === "progress" && st === "circle") continue
+            rows.push({ t: "place." + st + "." + k + "X", label: PN[k] + ": X", note: "", def: 0, type: "num", min: -2000, max: 2000, step: 1 },
+                { t: "place." + st + "." + k + "Y", label: PN[k] + ": Y", note: "", def: 0, type: "num", min: -2000, max: 2000, step: 1 },
+                { t: "place." + st + "." + k + "Size", label: PN[k] + ": size", note: "", def: 1, type: "num", min: 0.1, max: 6, step: 0.05 })
+        }
+        out.splice(1, 0, { key: "place", title: G.place, rows: rows })
     }
     if (kind !== "parallax" && kind !== "cursor" && kind !== "layer" && at[""] !== undefined) {
         const m = out[at[""]].rows, i = m.findIndex(r => r.t === "zOffset")

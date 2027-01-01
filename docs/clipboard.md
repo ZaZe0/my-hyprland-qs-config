@@ -20,12 +20,29 @@ exec-once = qs -p ~/.config/quickshell/clipboard/shell.qml
 bind = SUPER CTRL, V, exec, qs -p ~/.config/quickshell/clipboard/shell.qml ipc call clipboard toggle
 ```
 
-The first two lines collect the history, without them the panel is empty.
+`hyprland.lua`:
+
+```lua
+hl.on("hyprland.start", function()
+  hl.exec_cmd("wl-paste --type text --watch cliphist store")
+  hl.exec_cmd("wl-paste --type image --watch cliphist store")
+  hl.exec_cmd("qs -p ~/.config/quickshell/clipboard/shell.qml")
+end)
+
+hl.bind("SUPER + CTRL + V", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/clipboard/shell.qml ipc call clipboard toggle"))
+```
+
+The two `wl-paste` lines collect the history, without them the panel is empty.
 
 On Wayland copied text disappears when you close the app. `wl-clip-persist` fixes that:
 
 ```ini
 exec-once = wl-clip-persist --clipboard regular
+```
+
+```lua
+-- inside hyprland.start
+hl.exec_cmd("wl-clip-persist --clipboard regular")
 ```
 
 ## Keys
