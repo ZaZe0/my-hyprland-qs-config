@@ -115,6 +115,48 @@ Layers count from 0, and 0 is the farthest.
 | `smoothMs` | bigger = lazier |
 | `invert` | towards the cursor or away |
 | `pollMs` | how often it looks at the cursor |
+| `motion` | how the layers follow the mouse |
+| `spread` | which layer goes which way |
+| `axis` | `both`, or only `x` or `y` |
+
+`motion`:
+
+| style | what you see | its options |
+|---|---|---|
+| `smooth` | just follows | |
+| `spring` | flies past and swings back | `bounce`, 0 = no swinging |
+| `snake` | close layers go first, far ones catch up | `lag`, how late they are |
+| `swirl` | curls around the place it goes to | `bounce`, more = longer |
+| `push` | a kick when you move the mouse, then back to the center | |
+| `edges` | calm in the middle of the screen, moves near the edges | `deadZone`, size of the calm part |
+| `drift` | floats by itself, the mouse only helps | `drift`, how much is its own, `driftSec`, seconds per circle |
+
+`spread`:
+
+| scheme | what you see |
+|---|---|
+| `normal` | everything goes one way, close layers go further |
+| `opposite` | far layers go against the close ones. `pivot` is the depth that stands still, `backForce` is how hard the far ones go |
+| `reverse` | far layers go further than close ones |
+| `alternate` | every other layer goes back |
+| `fan` | the direction turns with depth, from with the mouse to against it |
+| `side` | far layers go sideways |
+| `spiral` | a full turn from close to far |
+| `sandwich` | close and far go together, the middle goes back |
+| `weave` | every other layer: left and right, up and down |
+
+Any `motion` works with any `spread`. Options that are not in the file are added by hand:
+
+```json
+"motion": "spring",
+"bounce": 0.8,
+"spread": "opposite",
+"pivot": 0.3
+```
+
+Easier way: open [deskedit](deskedit.md), click `Wallpaper` and try them all, the layers move while you choose.
+
+Everything stops when the mouse stops. Only `drift` never rests, so it is the worst one for a battery.
 
 A layer can also have `speed` (drifts by itself), `depth` (0 to 1), `x`, `y`, `scale` and `opacity`.
 

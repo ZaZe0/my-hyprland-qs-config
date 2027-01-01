@@ -26,6 +26,10 @@
 |---|---|
 | ![](screenshots/desktop.jpg) | ![](screenshots/deskedit.jpg) |
 
+Same mouse, same wallpaper, four of the nine ways the layers can move:
+
+<img src="screenshots/spread.gif" width="100%" alt="spread styles">
+
 <img src="screenshots/pet.gif" width="100%" alt="the cat">
 
 Only the mountains are included, the other wallpapers here are just for show.

@@ -14,11 +14,13 @@ PanelWindow {
     property bool adding: false
     property int backTo: 0
     property string note: ""
+    // the wallpaper card is open: let the layers move, so you see the style you pick
+    readonly property bool live: selected === "parallax"
     readonly property string wallDir: String(theme.get("wallpaper", "~/.config/quickshell/wallpaper_parallax")).replace(/^~/, Quickshell.env("HOME"))
 
     Config { id: theme }
     Store { id: db; conf: theme; dir: win.wallDir; geo: link.geo }
-    Link { id: link; dir: win.wallDir; screenName: win.screen ? win.screen.name : ""; draft: db.draft }
+    Link { id: link; dir: win.wallDir; screenName: win.screen ? win.screen.name : ""; draft: win.live && db.draft ? db.draft.slice(0, -1) + ',"_live":true}' : db.draft }
 
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -176,6 +178,7 @@ PanelWindow {
 
         Item {
             id: frames
+            visible: !win.live
             anchors.fill: parent
             Repeater {
                 model: db.ids

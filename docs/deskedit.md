@@ -84,6 +84,7 @@ Click `Wallpaper` at the top.
 - `+ Layer` adds one in front.
 - `Another wallpaper…` takes one picture, or a whole folder of layers. Files are sorted by name, `layer2` goes before `layer10`.
 - `⇅` flips the order if everything is inside out.
+- `Motion style`, `Who goes where` and `Motion axis` change how the layers follow the mouse. While this card is open they really move, so you see what you pick. Every style is described in the [config reference](config.md#movement).
 
 Fewer layers than before? Check the `Layer` of the clock and the rest, they may be too deep or too high now.
 

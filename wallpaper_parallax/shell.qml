@@ -27,6 +27,7 @@ ShellRoot {
     property bool editing: false
     property var draft: ({})
     property string draftText: ""
+    readonly property bool still: editing && draft._live !== true
     function stopEditing() { editing = false; draftText = ""; }
     Timer {
         id: editWatch
@@ -178,8 +179,9 @@ ShellRoot {
                 id: par
                 cfg: shell.section("parallax")
                 win: panel
-                cx: shell.editing ? panel.screen.x + panel.screen.width / 2 : shell.cursorX
-                cy: shell.editing ? panel.screen.y + panel.screen.height / 2 : shell.cursorY
+                still: shell.still
+                cx: shell.still ? panel.screen.x + panel.screen.width / 2 : shell.cursorX
+                cy: shell.still ? panel.screen.y + panel.screen.height / 2 : shell.cursorY
 
                 ModuleLoader {
                     keys: shell.keysOf("visualizer")

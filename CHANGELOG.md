@@ -2,6 +2,18 @@
 
 Versions start with 0 because it's still growing. Names and keys in the json files can change between them, so keep a copy of yours before updating.
 
+## v0.4.0
+
+The wallpaper learned to move.
+
+New:
+- 7 motion styles (`parallax.motion`): smooth, spring, snake, swirl, push, edges, drift
+- 9 schemes of who goes where (`parallax.spread`): normal, opposite, reverse, alternate, fan, side, spiral, sandwich, weave
+- `parallax.axis`: move only sideways or only up and down
+- all of it is in `deskedit`, and the layers move while you choose
+
+Nothing changes until you pick a style, the defaults are the old behaviour.
+
 ## v0.3.0
 
 New:

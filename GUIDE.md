@@ -130,6 +130,8 @@ No layers? [parallax_generator](parallax_generator/README.md) cuts them out of a
 
 `speed` makes a layer drift by itself. `strength` is how far things move, `0` stops the parallax. `depth` from 0 to 1 sets how much one layer moves, without it the order decides.
 
+`motion` changes how the layers follow the mouse (`spring`, `snake`, `swirl`...), `spread` changes which layer goes which way. All of them are in [docs/config.md](docs/config.md#movement).
+
 Have fewer layers than I do? Then lower `atLayer` and `afterLayer` of the clock, player, visualizer and lyrics. Layers count from 0.
 
 ### Clock between the mountains

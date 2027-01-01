@@ -31,6 +31,13 @@
       { "file": "./assets/parallax_backgrounds/MOUNTAINS/layer07.png", "crop": true }
     ],
 
+    // how the layers follow the mouse. some styles have their own options, add them if you need:
+    // spring and swirl: "bounce" 0..0.95 (0.6), snake: "lag" (4), edges: "deadZone" 0..0.95 (0.35),
+    // drift: "drift" 0..1 (0.5) and "driftSec" (24). drift never stops, so it eats more gpu
+    "motion": "smooth", // "smooth", "spring", "snake", "swirl", "push", "edges", "drift"
+    "axis": "both",     // "both", "x", "y"
+    // who goes where, works with any motion. opposite also has "pivot" 0.05..0.95 (0.5) and "backForce" 0..1 (1)
+    "spread": "normal", // "normal", "opposite", "reverse", "alternate", "fan", "side", "spiral", "sandwich", "weave"
     "strength": 70,     // how far the closest layer moves, px
     "invert": false,    // true = layers go towards the cursor
     "smoothMs": 500,    // higher = lazier

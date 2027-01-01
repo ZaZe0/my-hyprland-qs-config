@@ -47,6 +47,7 @@ function names() { return {
     notice: "Notice color", noticeAlpha: "Notice opacity", alpha: "Opacity", showMs: "Show for, ms", showLoading: "Show that it is searching",
     notFound: "Not found", instrumental: "Instrumental", error: "Error", loading: "Loading", plainHint: "Not synced", interlude: "Empty line",
     scrollMs: "Scroll, ms", scaleMs: "Scale, ms", colorMs: "Color change, ms", lineChangeMs: "Line change, ms", slidePx: "Line slide, px",
+    spread: "Who goes where", pivot: "Still depth", backForce: "Far layers force", motion: "Motion style", axis: "Motion axis", bounce: "Bounce", lag: "Lag of far layers", deadZone: "Calm middle", drift: "Own drift", driftSec: "Drift circle, s",
     strength: "Strength, px", invert: "Towards the cursor", smoothMs: "Smoothing, ms", crop: "Fill the screen", depth: "Depth (0…1)", file: "File",
     hideAfterMs: "Hide after, ms", instantMs: "Counts as stopped, ms", debug: "Write to the console"
 } }
@@ -77,6 +78,10 @@ function choices() {
         "layout.mode": [["list", "list"], ["line", "one line"]],
         "text.align": [["left", "left"], ["center", "center"], ["right", "right"]],
         "text.style": [["normal", "none"], ["outline", "outline"], ["raised", "shadow below"], ["sunken", "shadow above"]],
+        motion: [["smooth", "smooth"], ["spring", "spring"], ["snake", "snake"], ["swirl", "swirl"], ["push", "push"], ["edges", "from the edges"], ["drift", "drift"]],
+        spread: [["normal", "all one way"], ["opposite", "opposite"], ["reverse", "far ones more"], ["alternate", "every other"], ["fan", "fan"],
+                 ["side", "far ones sideways"], ["spiral", "spiral"], ["sandwich", "middle ones back"], ["weave", "weave"]],
+        axis: [["both", "both"], ["x", "only sideways"], ["y", "only up and down"]],
         mode: [["visible", "visible"], ["idle", "hide when idle"], ["instant", "only while moving"], ["hidden", "never"]]
     }
 }
@@ -88,6 +93,7 @@ function limits() { return {
     "pulse.bands": [0.01, 1, 0.01], minLevel: [0, 1, 0.05], glowBoost: [0, 5, 0.1], scaleBoost: [0, 2, 0.01], position: [0, 1, 0.05], fadeStep: [0, 1, 0.02],
     introFrac: [0, 0.9, 0.01], outroFrac: [0, 0.9, 0.01], wheelStep: [0.01, 1, 0.01], depth: [0, 1, 0.05], hoverScale: [0.5, 3, 0.02], pressScale: [0.1, 1, 0.02],
     currentScale: [0.5, 4, 0.05], nextScale: [0.1, 3, 0.05], fallSpeed: [0.01, 20, 0.1], hum: [0, 5, 0.05], strings: [1, 40, 1], "font.size": [8, 2000, 1],
+    pivot: [0.05, 0.95, 0.05], backForce: [0, 1, 0.05], bounce: [0, 0.95, 0.05], lag: [1, 20, 0.5], deadZone: [0, 0.95, 0.05], drift: [0, 1, 0.05], driftSec: [1, 600, 1],
     "video.speed": [0.1, 8, 0.1], "layer.speed": [-2000, 2000, 1], "layer.scale": [0.05, 20, 0.05]
 } }
 
@@ -130,6 +136,7 @@ function build(kind, sec, defs, notes, w, h) {
     const skip = ["type", "enabled", "source", "file", "atLayer", "afterLayer", "layers", "items", "_src", "onClick"].concat(
         kind === "image" ? ["loop", "muted", "volume", "autoplay", "clickToPause", "speed", "controls"] : kind === "video" ? ["smooth", "animated", "playing", "hitAlpha"] : [])
     const styles = { wave: ["wave", "ribbons"], blocks: ["blocks"], dots: ["dots"], lollipop: ["lollipop"], circle: ["circle"], strings: ["strings"], guitar: ["guitar"], peaks: ["bars", "wave", "blocks", "dots", "lollipop"] }
+    const motions = { bounce: "spring swirl", lag: "snake", deadZone: "edges", drift: "drift", driftSec: "drift" }
     const st = String(sec.style || "bars"), out = [], at = {}
     for (const t in all) {
         const dot = t.indexOf("."), g = dot < 0 ? "" : t.slice(0, dot), key = t.slice(dot + 1)
@@ -137,6 +144,8 @@ function build(kind, sec, defs, notes, w, h) {
         if (item && g && g !== "onClick" && g !== "controls") continue
         if (kind === "image" && g === "controls") continue
         if (kind === "visualizer" && styles[g] && styles[g].indexOf(st) < 0) continue
+        if (kind === "parallax" && motions[t] && motions[t].split(" ").indexOf(String(sec.motion || "smooth")) < 0) continue
+        if (kind === "parallax" && (t === "pivot" || t === "backForce") && sec.spread !== "opposite") continue
         const cur = g ? (sec[g] && typeof sec[g] === "object" ? sec[g][key] : undefined) : sec[t]
         const def = all[t].def, sample = def !== undefined && def !== null ? def : cur
         const r = { t: t, label: N[t] || N[key] || key, note: (notes[t] || "").replace(/\s*--.*$/, ""), def: def === undefined ? null : def }
