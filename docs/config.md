@@ -1,0 +1,353 @@
+# Config reference
+
+What is where, and how to do the usual things. Every option has a comment in its json, here is the big picture.
+
+- [Rules for all files](#rules-for-all-files)
+- [Another screen](#another-screen)
+- [Another palette](#another-palette)
+- [Wallpaper](#wallpaper)
+- [Visualizer](#visualizer)
+- [Player](#player)
+- [Lyrics](#lyrics)
+- [Side panel](#side-panel)
+- [System panel](#system-panel)
+- [Calendar](#calendar)
+- [Pet](#pet)
+
+The rest: [deskedit](deskedit.md), [jsonedit](jsonedit.md), [clipboard](clipboard.md).
+
+## Rules for all files
+
+- Save = reload. No restart.
+- Comments and trailing commas are fine.
+- Broke the json? Old settings stay, the reason is in `qs log -p <module>/shell.qml`.
+- Deleted a key? The default from the code is used.
+- Sizes are in px, times with `Ms` in milliseconds, `opacity` and `alpha` from 0 to 1.
+- Colors are `"#f2b48c"`. With transparency the alpha goes first, `"#80f2b48c"`.
+- `""` in a font means the system font.
+
+**Paths.** `"~/Pictures/a.png"`, `"/full/path.png"`, or relative to the module, `"./assets/a.png"`.
+
+**Borders** are the same in all panels:
+
+| key | what |
+|---|---|
+| `width` | `0` = no border |
+| `color`, `color2` | gradient, `""` in `color2` = one color |
+| `angle` | `0` left to right, `90` top to bottom |
+| `radius` | corners |
+| `glow`, `glowColor`, `glowOpacity` | light inside, `0` = off |
+
+## Another screen
+
+The defaults are for 1920x1200. If yours is different, change these in `wallpaper_parallax/settings.json`, or just drag everything with [deskedit](deskedit.md).
+
+| key | on 1920x1200 | what it should be |
+|---|---|---|
+| `clock.x` | 965 | half of the width |
+| `lyrics.x`, `lyrics.y` | 965, 600 | center |
+| `player.x`, `player.y` | 865, 850 | top left corner of the card |
+| `visualizer.bars.offsetY` | -600 | minus half of the height, so it is in the middle |
+
+For 1920x1080 that is `lyrics.y` 540, `player.y` 730 and `offsetY` -540. For 2560x1440: `x` 1280, `lyrics.y` 720, `player` 1180 and 1090, `offsetY` -720.
+
+With scaling count in scaled pixels: 2560x1440 at 1.25 is 2048x1152.
+
+## Another palette
+
+Everything uses the same few colors, so replace them in every file:
+
+| color | role |
+|---|---|
+| `#0f2236` | background |
+| `#1b3550` | cards, tiles |
+| `#f2b48c` | accent |
+| `#5ec4d8` | second accent |
+| `#f3ece6` | text |
+| `#9fb3c4` | dim text |
+| `#2a1a12` | text on the accent |
+
+Peach to green, in one go:
+
+```sh
+cd ~/.config/quickshell
+cp -r . ~/quickshell-before-colors
+sed -i 's/#f2b48c/#a6da95/gi' */*.json
+```
+
+The clock, player, lyrics and the pet menu have their own colors.
+
+## Wallpaper
+
+`wallpaper_parallax/settings.json`
+
+| section | what |
+|---|---|
+| `parallax` | layers and how they move |
+| `visualizer` | sound bars |
+| `clock` | clock |
+| `player` | music card |
+| `lyrics` | synced lyrics |
+| `widgets` | your pictures, gifs, videos |
+| `copies` | copies made in deskedit |
+| `cursor` | hide the cursor over the wallpaper |
+
+Every part has `enabled`. Off means it is not even loaded.
+
+### Where things sit
+
+Layers count from 0, and 0 is the farthest.
+
+| key | what |
+|---|---|
+| `atLayer: 1` | on layer 1, moves with it, closer layers cover it |
+| `afterLayer: 1` | between layers 1 and 2 |
+| `followLayer: 3` | moves like layer 3, whatever it sits on |
+| `zOffset: 0.1` | a bit above its neighbours |
+| `parallax: false` | doesn't move |
+| `anchor` | what `x` and `y` mean: `top-left` or `center` of the thing |
+
+### Movement
+
+| key | what |
+|---|---|
+| `strength` | how far the closest layer goes, `0` = still |
+| `smoothMs` | bigger = lazier |
+| `invert` | towards the cursor or away |
+| `pollMs` | how often it looks at the cursor |
+
+A layer can also have `speed` (drifts by itself), `depth` (0 to 1), `x`, `y`, `scale` and `opacity`.
+
+### Clock
+
+`format` is the Qt one: `hh:mm`, `hh:mm:ss`, `dd.MM  hh:mm`, `dddd`. Without seconds it wakes up once a minute.
+
+### Widgets
+
+| key | what |
+|---|---|
+| `type`, `source` | `image` or `video`, and the file |
+| `width`, `height` | set one, the other follows |
+| `rotation`, `scale`, `mirror`, `radius`, `opacity` | looks |
+| `onClick` | commands for `left`, `right`, `middle` |
+| `hit` | `alpha` = click only on the visible part, `box` = anywhere |
+| `loop`, `muted`, `volume`, `autoplay`, `controls` | videos |
+
+### Hide the cursor
+
+```json
+"cursor": { "enabled": true, "mode": "idle", "hideAfterMs": 3000 }
+```
+
+`idle` hides it after a while, `instant` shows it only while it moves, `hidden` never shows it.
+
+## Visualizer
+
+Each style has its own block, colors and height always come from `bars`:
+
+| style | block |
+|---|---|
+| `bars` | `bars` |
+| `wave`, `ribbons` | `wave` |
+| `blocks`, `dots`, `lollipop`, `circle`, `strings`, `guitar` | the same name |
+
+The extras: `peaks` are little caps, `pulse` jumps on bass, `silence` hides it when nothing plays, `scroll` makes it run, `glow` is glow.
+
+**Wave at the bottom of the screen:**
+
+```json
+"afterLayer": 7,
+"style": "wave",
+"bars": {
+  "bidirectional": false,
+  "offsetY": 80,
+  "maxHeight": 400,
+  "colorMode": "frequency"
+}
+```
+
+`afterLayer` is the number of your closest layer, otherwise the hill in front covers the wave. `offsetY` is a bit more than `strength`, so parallax doesn't show a gap under it. Change these keys in your `bars`, don't replace the whole block.
+
+**Two colors:** `"colorMode": "frequency"` goes from `colorLow` to `colorHigh`, `"height"` from `colorBottom` to `colorTop`.
+
+**Too bright:** lower `glow.opacity` first, then `bars.opacity`.
+
+**Too quiet:** raise `bars.gain`.
+
+**Laptop gets hot:** turn off `glow`, `bars.count` 64, `cava.framerate` 30.
+
+## Player
+
+| block | what |
+|---|---|
+| `stack` | several players at once: direction, limit, `ignore` |
+| `show` | cover, time |
+| `colors`, `sizes`, `text` | looks |
+| `collapse` | small version of the card |
+| `volume` | slider and mouse wheel |
+| `animation` | all the movement, `enabled: false` = none |
+
+One player shows up twice? Put its name into `stack.ignore`. Names are in `playerctl -l`.
+
+## Lyrics
+
+| block | what |
+|---|---|
+| `source` | which players to ignore |
+| `silence` | fade out when it gets quiet |
+| `fetch` | server and search |
+| `sync` | `offsetMs`, plus is earlier |
+| `plain` | songs without timestamps, the timing is a guess |
+| `layout` | `list` or one `line`, how many lines |
+| `text`, `line`, `colors`, `background` | looks |
+| `texts` | all the notes |
+
+They come from [lrclib.net](https://lrclib.net), so it gets the artist, title and length of what you play. Don't want that? `"enabled": false`, or your own server in `fetch.server`.
+
+## Side panel
+
+`sidepanel/sidepanel.json`
+
+| section | what |
+|---|---|
+| `user` | name and avatar |
+| `panel` | side, size, border |
+| `apps` | the column with apps |
+| `greeting` | texts by time of the day |
+| `info` | the line under the greeting |
+| `actions` | buttons at the top |
+| `presets` | what each tile does |
+| `sections` | what is in the panel and in which order |
+
+**Commands** can be written three ways:
+
+```json
+"run": "pavucontrol"
+```
+
+```json
+"run": ["kitty", "-e", "htop"]
+```
+
+```json
+"run": { "sh": ["first line", "second line"] }
+```
+
+The second one is only for tiles and doesn't use a shell.
+
+**Tile keys**
+
+| key | what |
+|---|---|
+| `title`, `icon`, `sub`, `align` | looks |
+| `toggleCmd` or `run` | left click |
+| `rightCmd` | right click |
+| `stateCmd` | first line `on` or `off`, second line is the small text |
+| `requires` | show the tile only if this program exists |
+| `closeOnClick` | close the panel after a click |
+| `alwaysActive` | always lit |
+| `color`, `activeColor`, `textColor`, ... | its own colors |
+
+A preset alone does nothing, add its `id` to `items` with `row`, `col` and `span`. The grid has 4 columns, `span: 2` is half of the width.
+
+**Your own text under the greeting:**
+
+```json
+"info": [
+  "uptime",
+  { "cmd": "uname -r", "label": "Kernel" }
+]
+```
+
+**Move the panel to the right:** `"side": "right"` in `panel`.
+
+**No app column:** `"enabled": false` in `apps`.
+
+**Sliders or player first:** change the order in `sections`.
+
+## System panel
+
+`sysmon/sysmon.json`
+
+| section | what |
+|---|---|
+| `sections` | order, remove a name and it's gone |
+| `update` | how often, how long the graphs are |
+| `sensors` | which disk and temperature file |
+| `header.buttons` | buttons at the top |
+| `procs` | how many processes, when they turn red |
+| `hints.show` | small explanations under the sections |
+
+**AMD processor:** find the sensor and put its path into `sensors.cpuTemp`:
+
+```sh
+grep . /sys/class/hwmon/hwmon*/name
+```
+
+You need `k10temp`, the file is `temp1_input` in the same folder. Write it with a star, the number changes after a reboot:
+
+```json
+"cpuTemp": "/sys/module/k10temp/drivers/pci:k10temp/*/hwmon/hwmon*/temp1_input"
+```
+
+I have Intel, so I could not test this one.
+
+**One more button:**
+
+```json
+"buttons": [
+  { "icon": "chart", "cmd": "kitty -e htop" },
+  { "icon": "settings", "cmd": "pavucontrol" }
+]
+```
+
+## Calendar
+
+`calendar/calendar.json`
+
+| section | what |
+|---|---|
+| `sections` | order, remove what you don't need |
+| `clock.seconds` | seconds next to the clock |
+| `grid` | cell size, week numbers, days of other months |
+| `counters`, `moon`, `upcoming` | cards below the month |
+| `holidays` | `list` is holidays, `my` is yours |
+| `labels` | all the texts |
+
+**Another language.** Translate `labels` and add these. Months need 12 names, weekdays 7, starting from Monday:
+
+```json
+"months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+"monthsOf": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+"weekdays": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+"weekdaysFull": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+```
+
+`monthsOf` is for dates, some languages change the word there.
+
+## Pet
+
+`pet/pet.json`
+
+| section | what |
+|---|---|
+| `scale`, `facing`, `pixelArt` | how it looks |
+| `peaceful`, `hardcore` | can it break |
+| `physics` | gravity, bounce, throws |
+| `wander` | walking |
+| `sprites`, `sounds` | your own gifs and sounds |
+| `menu` | right click menu |
+| `brain` | talking, needs Ollama |
+| `platforms` | walking on windows |
+| `music` | dancing |
+| `workspaces` | following you, switching workspaces |
+
+**A calm pet:** `peaceful` true, `wander.enabled` false, `workspaces.allowSwitch` false, `music.enabled` false.
+
+**Only a pet, no AI:** `brain.enabled` false.
+
+**Not over fullscreen:** `alwaysOnTop` false.
+
+**It sleeps when nobody touches it:** `effects.sleepAfterMs`, 60000 is a minute.
+
+**What the AI can do:** `brain.autonomy.actions` is by itself, `brain.commands` is programs you can ask it to open. Nothing outside these lists. Screenshots are off, see `brain.look`.

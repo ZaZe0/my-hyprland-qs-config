@@ -2,6 +2,15 @@
 
 How to use all this, change it and not break it. Or break it, that's fine too, see [Something broke](#something-broke).
 
+This page is the short version. More:
+
+| page | about |
+|---|---|
+| [Config reference](docs/config.md) | every json, other screens, colors, recipes |
+| [Moving widgets](docs/deskedit.md) | `deskedit`, the mouse editor |
+| [JSON editor](docs/jsonedit.md) | `jsonedit` |
+| [Clipboard](docs/clipboard.md) | `clipboard` |
+
 - [Basics](#basics)
 - [Keybinds and waybar](#keybinds-and-waybar)
 - [Changing settings](#changing-settings)
@@ -52,6 +61,14 @@ If your config is `hyprland.lua`:
 hl.bind("SUPER + A", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle"))
 ```
 
+Autostart there:
+
+```lua
+hl.on("hyprland.start", function()
+  hl.exec_cmd("qs -p ~/.config/quickshell/sidepanel/shell.qml")
+end)
+```
+
 Calendar on the waybar clock:
 
 ```json
@@ -73,6 +90,8 @@ Calendar on the waybar clock:
 | widget editor | `deskedit/settings.json` |
 | editor | `jsonedit/config.json` |
 
+What is inside each file: [docs/config.md](docs/config.md).
+
 Save the file and the module picks it up, no restart. Comments and trailing commas are allowed. If you make a mistake, the old settings stay until you fix it.
 
 Changed a `.qml` file? Then restart that module.
@@ -83,15 +102,7 @@ Changed a `.qml` file? Then restart that module.
 qs -p ~/.config/quickshell/jsonedit/shell.qml
 ```
 
-Or straight into a file:
-
-```sh
-JSONEDIT_FILE=~/.config/quickshell/pet/pet.json qs -p ~/.config/quickshell/jsonedit/shell.qml
-```
-
-Modules are on the left, changes are saved right away, so you see them while you edit. Turn it off at the bottom if you want a Save button.
-
-`Ctrl+Z` undoes, `Ctrl+Shift+Z` redoes, `Ctrl+F` searches, `Ctrl+O` opens any other json. Before the first change it puts a copy next to the file, with `.bak` at the end, or into `backupDir` from its config.
+Switches, sliders and colors instead of text. Changes are saved right away, `Ctrl+Z` undoes. More in [docs/jsonedit.md](docs/jsonedit.md).
 
 ## Wallpaper
 
@@ -160,27 +171,13 @@ Set `widgets.enabled` to `true` and add things to `items`:
 
 ### Move things with the mouse
 
-The `Widgets` tile in the side panel, or:
+Click the `Widgets` tile in the side panel, or:
 
 ```sh
 qs -n -p ~/.config/quickshell/deskedit/shell.qml
 ```
 
-The wallpaper has to be running. Everything on it gets a frame: drag to move, drag the dot to resize. The card on the side has all the settings of the selected widget, `+ Widget` adds a picture, gif or video, `Wallpaper` changes the layers.
-
-| key | what |
-|---|---|
-| arrows, `Shift` + arrows | 1 px, 10 px |
-| `Shift` while dragging | no snapping |
-| `Tab` | next widget |
-| `Ctrl+Z`, `Ctrl+Y` | undo, redo |
-| `Ctrl+S` | save |
-| `Delete` | remove a picture, a video or a copy |
-| `Esc` | exit |
-
-Nothing is written until you save. Then only the changed numbers go to `settings.json`, comments stay, and the old file is copied to `~/.config/backups`.
-
-`Copy` makes a second clock, player, lyrics or visualizer. They live in `copies` in `settings.json`. Every visualizer is one more `cava`, so don't go crazy.
+Drag to move, drag the dot to resize, `Ctrl+S` saves, `Esc` exits. Copies, layers and the rest are in [docs/deskedit.md](docs/deskedit.md).
 
 ### Hide the cursor
 
@@ -259,21 +256,9 @@ Your own dates go to `holidays.my`:
 
 ## Clipboard
 
-It shows the history of [cliphist](https://github.com/sentriz/cliphist), so its two `wl-paste` lines from the [README](README.md#install) have to be in autostart.
+Type to search, `Enter` copies, `Ctrl+P` pins, `Delete` deletes, `Tab` changes the filter. It needs two `wl-paste` lines in autostart, setup and settings are in [docs/clipboard.md](docs/clipboard.md).
 
-| key | what |
-|---|---|
-| just type | search |
-| `↑` `↓` | choose |
-| `Enter` or click | copy |
-| `Ctrl+P` or right click | pin, unpin |
-| `Delete` or middle click | delete |
-| `Tab` | all, text, images, pinned |
-| `Esc` | close |
-
-- Pinned things stay after `Clear`.
-- `panel.position` moves it: a corner, the center, next to the cursor, or `bottom` for a wide strip of cards.
-- Passwords you copy get into the history too. Pins and previews are plain files in `clipboard/data`, don't share that folder.
+Passwords you copy get into the history too.
 
 ## Pet
 

@@ -76,6 +76,7 @@ fi
 (( ${#need[@]} )) && printf 'you need these:\n  sudo pacman -S --needed %s\n\n' "${need[*]}"
 (( ${#extra[@]} )) && printf 'nice to have, things work without them:\n  sudo pacman -S --needed %s\n\n' "${extra[*]}"
 (( ${#need[@]} + ${#extra[@]} )) || printf 'all programs are here\n\n'
+(( ${#need[@]} + ${#extra[@]} )) && printf 'or let packages.sh do it: ./packages.sh, with --all for both lists\n\n'
 (( check )) && exit 0
 
 if [ "$src" = "$(readlink -f "$dst")" ]; then

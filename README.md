@@ -32,6 +32,8 @@ Only the mountains are included, the other wallpapers here are just for show.
 
 I started on KDE, then moved to Hyprland, then a friend showed me Quickshell and it got out of hand. This is what I use every day.
 
+> **Work in progress.** This is not a finished product. It's my daily config, some things are missing or rough, and it will keep growing and changing over time.
+
 ## What's inside
 
 | folder | what it does |
@@ -50,7 +52,14 @@ Every module runs on its own, take only what you like. Only `deskedit` needs `wa
 
 ## Dependencies
 
-Package names are for Arch. `./install.sh --check` shows what you are missing.
+Package names are for Arch. `./install.sh --check` shows what you are missing, `./packages.sh` installs it:
+
+```sh
+./packages.sh                     # what all modules need
+./packages.sh --all               # plus the nice to have ones
+./packages.sh calendar sysmon     # only for these modules
+./packages.sh --list              # just print the names
+```
 
 **For everything:** `hyprland` `quickshell` `ttf-jetbrains-mono-nerd`
 
@@ -90,7 +99,7 @@ cd my-hyprland-qs-config
 ./install.sh calendar sysmon    # only these
 ```
 
-It asks first, moves your old folders to `~/.config/quickshell-backup-<date>` and copies the new ones. It doesn't install packages and doesn't touch your Hyprland config.
+It asks first, moves your old folders to `~/.config/quickshell-backup-<date>` and copies the new ones. It doesn't install packages (that's `packages.sh`) and doesn't touch your Hyprland config.
 
 </details>
 
@@ -120,7 +129,11 @@ qs -p ~/.config/quickshell/sidepanel/shell.qml ipc call sidepanel toggle
 
 Each module has a json file with comments. Save it and it reloads.
 
-Keybinds, your own wallpapers and tiles, how to throw the cat: **[read the guide](GUIDE.md)**.
+- **[Guide](GUIDE.md)**: keybinds, your own wallpapers and tiles, how to throw the cat
+- **[Config reference](docs/config.md)**: every json, other screens, colors
+- **[Moving widgets with the mouse](docs/deskedit.md)**
+- **[JSON editor](docs/jsonedit.md)**
+- **[Clipboard](docs/clipboard.md)**
 
 Want another language? Most of the calendar and sysmon texts are in the json, the rest is in the qml.
 
@@ -138,6 +151,17 @@ The pet's brain is on by default and only talks to Ollama on your own machine. T
 - [Nerd Fonts](https://www.nerdfonts.com) for the icons
 - [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) for the depth in `parallax_generator`
 - the friend who told me to try Quickshell
+
+### About AI
+
+I started this config by hand, that's how I learned Quickshell. Neural networks joined around the music player, because that one was really hard to do alone. Since then they help me with code, and the ideas, the look and the final word are mine.
+
+So thanks to them too:
+
+- [Claude](https://claude.ai)
+- [ChatGPT](https://chatgpt.com)
+- [Gemini](https://gemini.google.com)
+- [DeepSeek](https://www.deepseek.com). Oh my god, the king is here too. Everybody stand up, and nobody ask about the secret API
 
 The wallpapers, the gif and the sound in `wallpaper_parallax/assets` belong to their authors. If something is yours, open an issue and I'll add your name or remove it.
 
