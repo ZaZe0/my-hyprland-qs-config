@@ -146,6 +146,10 @@ Change `visualizer.style`:
 - `silence` hides it when nothing plays.
 - Too heavy? Turn off `glow` and lower `bars.count`.
 
+### Clock styles
+
+Ten of them in `clock.style`: `text` `stack` `flip` `digital` `matrix` `analog` `ring` `wheel` `binary` `words`. There is also a date, a glow and a background, see [docs/config.md](docs/config.md#clock).
+
 ### Player and lyrics
 
 - Eight looks in `player.style`: `card` `row` `bar` `poster` `vinyl` `circle` `cassette` `minimal`. Pick one in [deskedit](docs/deskedit.md#the-player), it sets the right size too.

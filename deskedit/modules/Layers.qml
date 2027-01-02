@@ -9,17 +9,19 @@ ColumnLayout {
     required property string wallDir
     required property string home
     property int current: -1
-    signal done()
+    signal done
     signal ask(string mode, int index)
 
     readonly property int count: store.layers().length
-    onCountChanged: if (current >= count) current = -1
+    onCountChanged: if (current >= count)
+        current = -1
     spacing: 6
 
     function url(p) {
-        p = String(p || "").replace(/^~/, home)
-        if (p && p[0] !== "/") p = wallDir + "/" + p.replace(/^\.\//, "")
-        return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : ""
+        p = String(p || "").replace(/^~/, home);
+        if (p && p[0] !== "/")
+            p = wallDir + "/" + p.replace(/^\.\//, "");
+        return p ? "file://" + p.split("/").map(encodeURIComponent).join("/") : "";
     }
 
     Text {
@@ -44,9 +46,22 @@ ColumnLayout {
                 color: ls.conf.alpha(ls.conf.cCard, lr.open || rma.containsMouse ? 1 : 0.6)
                 border.width: lr.open ? 1 : 0
                 border.color: ls.conf.cAccent
-                MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ls.done(); ls.current = lr.open ? -1 : lr.index } }
+                MouseArea {
+                    id: rma
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        ls.done();
+                        ls.current = lr.open ? -1 : lr.index;
+                    }
+                }
                 RowLayout {
-                    anchors { fill: parent; leftMargin: 8; rightMargin: 6 }
+                    anchors {
+                        fill: parent
+                        leftMargin: 8
+                        rightMargin: 6
+                    }
                     spacing: 6
                     Image {
                         Layout.preferredWidth: 48
@@ -65,9 +80,40 @@ ColumnLayout {
                         font.family: ls.conf.textFont
                         font.pixelSize: ls.conf.fs("label", 13)
                     }
-                    Btn { conf: ls.conf; implicitHeight: 24; implicitWidth: 24; label: "↑"; enabled: lr.index > 0; onClicked: { ls.current = -1; ls.store.moveLayer(lr.index, -1) } }
-                    Btn { conf: ls.conf; implicitHeight: 24; implicitWidth: 24; label: "↓"; enabled: lr.index < ls.count - 1; onClicked: { ls.current = -1; ls.store.moveLayer(lr.index, 1) } }
-                    Btn { conf: ls.conf; implicitHeight: 24; implicitWidth: 24; label: "✕"; tint: ls.conf.cDanger; enabled: ls.count > 1; onClicked: { ls.current = -1; ls.store.removeLayer(lr.index) } }
+                    Btn {
+                        conf: ls.conf
+                        implicitHeight: 24
+                        implicitWidth: 24
+                        label: "↑"
+                        enabled: lr.index > 0
+                        onClicked: {
+                            ls.current = -1;
+                            ls.store.moveLayer(lr.index, -1);
+                        }
+                    }
+                    Btn {
+                        conf: ls.conf
+                        implicitHeight: 24
+                        implicitWidth: 24
+                        label: "↓"
+                        enabled: lr.index < ls.count - 1
+                        onClicked: {
+                            ls.current = -1;
+                            ls.store.moveLayer(lr.index, 1);
+                        }
+                    }
+                    Btn {
+                        conf: ls.conf
+                        implicitHeight: 24
+                        implicitWidth: 24
+                        label: "✕"
+                        tint: ls.conf.cDanger
+                        enabled: ls.count > 1
+                        onClicked: {
+                            ls.current = -1;
+                            ls.store.removeLayer(lr.index);
+                        }
+                    }
                 }
             }
             Loader {
@@ -77,7 +123,12 @@ ColumnLayout {
                 visible: active
                 sourceComponent: ColumnLayout {
                     spacing: 8
-                    Btn { conf: ls.conf; implicitHeight: 26; label: "Replace the picture"; onClicked: ls.ask("layerFile", lr.index) }
+                    Btn {
+                        conf: ls.conf
+                        implicitHeight: 26
+                        label: "Replace the picture"
+                        onClicked: ls.ask("layerFile", lr.index)
+                    }
                     Repeater {
                         model: ls.store.layerRows()
                         Field {
@@ -96,8 +147,24 @@ ColumnLayout {
     }
     RowLayout {
         spacing: 6
-        Btn { conf: ls.conf; label: "+ Layer"; onClicked: ls.ask("layer", -1) }
-        Btn { conf: ls.conf; label: "Another wallpaper…"; onClicked: ls.ask("folder", -1) }
-        Btn { conf: ls.conf; label: "⇅"; enabled: ls.count > 1; onClicked: { ls.current = -1; ls.store.setLayers(ls.store.layers().slice().reverse()) } }
+        Btn {
+            conf: ls.conf
+            label: "+ Layer"
+            onClicked: ls.ask("layer", -1)
+        }
+        Btn {
+            conf: ls.conf
+            label: "Another wallpaper…"
+            onClicked: ls.ask("folder", -1)
+        }
+        Btn {
+            conf: ls.conf
+            label: "⇅"
+            enabled: ls.count > 1
+            onClicked: {
+                ls.current = -1;
+                ls.store.setLayers(ls.store.layers().slice().reverse());
+            }
+        }
     }
 }

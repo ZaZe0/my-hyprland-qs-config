@@ -28,7 +28,12 @@ Item {
             id: disc
             readonly property real d: dec.place.cover.w * 0.94
             property real out: dec.card.playing ? 0.44 : 0.1
-            Behavior on out { NumberAnimation { duration: dec.player.appearMs * 1.4; easing.type: Easing.InOutCubic } }
+            Behavior on out {
+                NumberAnimation {
+                    duration: dec.player.appearMs * 1.4
+                    easing.type: Easing.InOutCubic
+                }
+            }
             x: art.x + dec.place.cover.w * (0.03 + out) * art.k
             y: art.y + dec.place.cover.w * 0.03 * art.k
             width: d * art.k
@@ -62,10 +67,22 @@ Item {
                     radius: width / 2
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.10) }
-                        GradientStop { position: 0.35; color: "transparent" }
-                        GradientStop { position: 0.65; color: "transparent" }
-                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.10) }
+                        GradientStop {
+                            position: 0.0
+                            color: Qt.rgba(1, 1, 1, 0.10)
+                        }
+                        GradientStop {
+                            position: 0.35
+                            color: "transparent"
+                        }
+                        GradientStop {
+                            position: 0.65
+                            color: "transparent"
+                        }
+                        GradientStop {
+                            position: 1.0
+                            color: Qt.rgba(1, 1, 1, 0.10)
+                        }
                     }
                 }
                 ClippingRectangle {
@@ -74,9 +91,21 @@ Item {
                     height: width
                     radius: width / 2
                     color: dec.card.accent
-                    Image { anchors.fill: parent; source: dec.card.shownArt; sourceSize: Qt.size(160, 160); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                    Image {
+                        anchors.fill: parent
+                        source: dec.card.shownArt
+                        sourceSize: Qt.size(160, 160)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
                 }
-                Rectangle { anchors.centerIn: parent; width: parent.width * 0.04; height: width; radius: width / 2; color: dec.player.cBg }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: parent.width * 0.04
+                    height: width
+                    radius: width / 2
+                    color: dec.player.cBg
+                }
             }
         }
     }
@@ -85,10 +114,23 @@ Item {
         active: !dec.over && dec.style === "cassette"
         sourceComponent: Item {
             visible: !!dec.place.label
-            readonly property var lab: dec.place.label || ({ x: 0, y: 0, w: 0, h: 0 })
-            readonly property var wnd: dec.place.window || ({ x: 0, y: 0, w: 0, h: 0 })
+            readonly property var lab: dec.place.label || ({
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0
+            })
+            readonly property var wnd: dec.place.window || ({
+                x: 0,
+                y: 0,
+                w: 0,
+                h: 0
+            })
             Rectangle {
-                x: parent.lab.x; y: parent.lab.y; width: parent.lab.w; height: parent.lab.h
+                x: parent.lab.x
+                y: parent.lab.y
+                width: parent.lab.w
+                height: parent.lab.h
                 radius: 8
                 color: dec.player.tint(dec.card.accent, 0.28)
                 border.width: 1
@@ -96,7 +138,10 @@ Item {
             }
             ClippingRectangle {
                 id: wind
-                x: parent.wnd.x; y: parent.wnd.y; width: parent.wnd.w; height: Math.max(10, parent.wnd.h)
+                x: parent.wnd.x
+                y: parent.wnd.y
+                width: parent.wnd.w
+                height: Math.max(10, parent.wnd.h)
                 radius: Math.min(height / 2, 30)
                 color: Qt.rgba(0, 0, 0, 0.38)
                 Repeater {
@@ -136,7 +181,13 @@ Item {
                                     color: dec.player.discColor
                                 }
                             }
-                            Rectangle { anchors.centerIn: parent; width: parent.width * 0.42; height: width; radius: width / 2; color: dec.player.tint(dec.player.cText, 1) }
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width * 0.42
+                                height: width
+                                radius: width / 2
+                                color: dec.player.tint(dec.player.cText, 1)
+                            }
                         }
                     }
                 }
@@ -146,17 +197,32 @@ Item {
 
     Rectangle {
         visible: dec.over && dec.style === "poster" && dec.player.showCover
-        x: dec.place.cover.x; y: dec.place.cover.y; width: dec.place.cover.w; height: dec.place.cover.h
+        x: dec.place.cover.x
+        y: dec.place.cover.y
+        width: dec.place.cover.w
+        height: dec.place.cover.h
         radius: dec.place.cover.r
         gradient: Gradient {
-            GradientStop { position: 0.3; color: "transparent" }
-            GradientStop { position: 0.62; color: Qt.rgba(0, 0, 0, 0.55) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.82) }
+            GradientStop {
+                position: 0.3
+                color: "transparent"
+            }
+            GradientStop {
+                position: 0.62
+                color: Qt.rgba(0, 0, 0, 0.55)
+            }
+            GradientStop {
+                position: 1.0
+                color: Qt.rgba(0, 0, 0, 0.82)
+            }
         }
     }
     Rectangle {
         visible: dec.over && dec.style === "circle" && dec.player.showCover
-        x: dec.place.cover.x; y: dec.place.cover.y; width: dec.place.cover.w; height: dec.place.cover.h
+        x: dec.place.cover.x
+        y: dec.place.cover.y
+        width: dec.place.cover.w
+        height: dec.place.cover.h
         radius: width / 2
         color: Qt.rgba(0, 0, 0, 0.5)
     }

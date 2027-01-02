@@ -2,6 +2,19 @@
 
 Versions start with 0 because it's still growing. Names and keys in the json files can change between them, so keep a copy of yours before updating.
 
+## v0.4.6
+
+New:
+- 10 clock styles (`clock.style`): text, stack, flip, digital, matrix, analog, ring, wheel, binary, words
+- date above or below the clock, shadow or glow, background, 12 hour format
+- all of it is in `deskedit`
+
+Changed:
+- every wallpaper module has its own folder: `wallpaper/clock`, `wallpaper/player` and so on. Take the whole `wallpaper_parallax`, `deskedit` and `jsonedit` together, the old editors look for files in the old places
+- the code of `deskedit`, the player and the wallpaper is easier to read: no more lines with five things in them, big functions are split. It works the same
+
+The default clock looks the same as before.
+
 ## v0.4.5
 
 The player got a wardrobe.

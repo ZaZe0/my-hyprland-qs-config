@@ -10,14 +10,16 @@ Rectangle {
     required property string wallDir
     required property string home
     property real maxHeight: 900
-    property var opened: ({ "": true })
+    property var opened: ({
+        "": true
+    })
     readonly property string kind: store.kindOf(wid)
     readonly property string rowKey: JSON.stringify(store.rows(wid))
-    signal done()
-    signal removeAsked()
-    signal copyAsked()
+    signal done
+    signal removeAsked
+    signal copyAsked
     property bool parts: false
-    signal partsAsked()
+    signal partsAsked
     signal ask(string mode, int index)
 
     width: conf.num("panel.cardWidth", 340)
@@ -26,11 +28,20 @@ Rectangle {
     color: conf.alpha(conf.cBg, conf.num("panel.opacity", 0.92))
     onWidChanged: flick.contentY = 0
 
-    MouseArea { anchors.fill: parent; onPressed: card.done(); onWheel: (w) => w.accepted = true }
+    MouseArea {
+        anchors.fill: parent
+        onPressed: card.done()
+        onWheel: w => w.accepted = true
+    }
 
     RowLayout {
         id: head
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: parent.top
+            margins: 16
+        }
         Text {
             Layout.fillWidth: true
             text: card.store.nameOf(card.wid)
@@ -46,13 +57,24 @@ Rectangle {
             implicitHeight: 26
             active: card.store.isOn(card.wid)
             label: active ? "On" : "Off"
-            onClicked: { card.done(); card.store.setOn(card.wid, !active) }
+            onClicked: {
+                card.done();
+                card.store.setOn(card.wid, !active);
+            }
         }
     }
 
     Flickable {
         id: flick
-        anchors { left: parent.left; right: parent.right; top: head.bottom; bottom: foot.visible ? foot.top : parent.bottom; margins: 16; topMargin: 12; bottomMargin: foot.visible ? 12 : 16 }
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: head.bottom
+            bottom: foot.visible ? foot.top : parent.bottom
+            margins: 16
+            topMargin: 12
+            bottomMargin: foot.visible ? 12 : 16
+        }
         clip: true
         contentWidth: width
         contentHeight: col.implicitHeight
@@ -90,14 +112,22 @@ Rectangle {
                         radius: 10
                         color: card.conf.alpha(card.conf.cCard, gma.containsMouse ? 1 : 0.6)
                         Text {
-                            anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
+                            anchors {
+                                left: parent.left
+                                leftMargin: 10
+                                verticalCenter: parent.verticalCenter
+                            }
                             text: (grp.open ? "▾  " : "▸  ") + grp.modelData.title
                             color: grp.open ? card.conf.cAccent : card.conf.cText
                             font.family: card.conf.textFont
                             font.pixelSize: card.conf.fs("label", 13)
                         }
                         Text {
-                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            anchors {
+                                right: parent.right
+                                rightMargin: 10
+                                verticalCenter: parent.verticalCenter
+                            }
                             text: grp.modelData.rows.length
                             color: card.conf.cSub
                             font.family: card.conf.textFont
@@ -108,7 +138,12 @@ Rectangle {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: { card.done(); card.opened = Object.assign({}, card.opened, { [grp.modelData.key]: !grp.open }) }
+                            onClicked: {
+                                card.done();
+                                card.opened = Object.assign({}, card.opened, {
+                                    [grp.modelData.key]: !grp.open
+                                });
+                            }
                         }
                     }
                     Repeater {
@@ -140,13 +175,59 @@ Rectangle {
     Flow {
         id: foot
         visible: card.kind !== "parallax" && card.kind !== "cursor"
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
+        anchors {
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+            margins: 16
+        }
         spacing: 6
-        Btn { conf: card.conf; visible: card.kind === "player"; active: card.parts; label: "Move parts"; onClicked: { card.done(); card.partsAsked() } }
-        Btn { conf: card.conf; visible: card.parts; label: "Reset"; onClicked: { card.done(); card.store.resetParts(card.wid) } }
-        Btn { conf: card.conf; label: "Copy"; onClicked: { card.done(); card.copyAsked() } }
-        Btn { conf: card.conf; visible: card.store.isItem(card.wid); label: "Another file…"; onClicked: { card.done(); card.ask("replace", -1) } }
-        Btn { conf: card.conf; visible: card.store.canRemove(card.wid); tint: card.conf.cDanger; label: "Delete"; onClicked: card.removeAsked() }
+        Btn {
+            conf: card.conf
+            visible: card.kind === "player"
+            active: card.parts
+            label: "Move parts"
+            onClicked: {
+                card.done();
+                card.partsAsked();
+            }
+        }
+        Btn {
+            conf: card.conf
+            visible: card.parts
+            label: "Reset"
+            onClicked: {
+                card.done();
+                card.store.resetParts(card.wid);
+            }
+        }
+        Btn {
+            conf: card.conf
+            label: "Copy"
+            onClicked: {
+                card.done();
+                card.copyAsked();
+            }
+        }
+        Btn {
+            conf: card.conf
+            visible: card.store.isItem(card.wid)
+            label: "Another file…"
+            onClicked: {
+                card.done();
+                card.ask("replace", -1);
+            }
+        }
+        Btn {
+            conf: card.conf
+            visible: card.store.canRemove(card.wid)
+            tint: card.conf.cDanger
+            label: "Delete"
+            onClicked: card.removeAsked()
+        }
     }
-    BorderFx { anchors.fill: parent; spec: card.conf.border }
+    BorderFx {
+        anchors.fill: parent
+        spec: card.conf.border
+    }
 }

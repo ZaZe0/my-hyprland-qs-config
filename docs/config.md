@@ -94,6 +94,8 @@ The clock, player, lyrics and the pet menu have their own colors.
 
 Every part has `enabled`. Off means it is not even loaded.
 
+The code is in `wallpaper_parallax/wallpaper`, one folder per module: `clock` `player` `lyrics` `visualizer` `widgets` `cursor`. `Parallax.qml` next to them is the layers.
+
 ### Where things sit
 
 Layers count from 0, and 0 is the farthest.
@@ -162,7 +164,37 @@ A layer can also have `speed` (drifts by itself), `depth` (0 to 1), `x`, `y`, `s
 
 ### Clock
 
-`format` is the Qt one: `hh:mm`, `hh:mm:ss`, `dd.MM  hh:mm`, `dddd`. Without seconds it wakes up once a minute.
+Ten styles, `clock.style`:
+
+![clock styles](../screenshots/clocks.gif)
+
+| style | what it is |
+|---|---|
+| `text` | plain line, any `format` you like |
+| `stack` | hours above minutes |
+| `flip` | flip cards |
+| `digital` | segments, like an old alarm clock |
+| `matrix` | dots |
+| `analog` | hands, with `numbers` and `ticks` if you want |
+| `ring` | a ring for hours, minutes and seconds |
+| `wheel` | rolling numbers |
+| `binary` | binary, one column per digit |
+| `words` | "quarter to ten", or "nine forty five" with `"form": "exact"`. Only in English |
+
+`font.size` sets the size of every style. `accent` is the second color. Each style has a block with its own options, the other blocks are ignored.
+
+`format` is the Qt one and works only in `text`: `hh:mm`, `hh:mm:ss`, `dd.MM  hh:mm`, `dddd`. The rest have `seconds` and `hours24`.
+
+For all styles there are `date` (a line above or below), `effect` (shadow or glow) and `background`:
+
+```json
+"style": "flip",
+"date": { "show": true, "uppercase": true },
+"effect": { "type": "glow", "color": "#5ec4d8", "alpha": 1 },
+"background": { "alpha": 0.6 }
+```
+
+Without seconds the clock wakes up once a minute. `analog.smooth` redraws all the time, so skip it on a battery.
 
 ### Widgets
 

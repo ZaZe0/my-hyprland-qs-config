@@ -26,6 +26,10 @@
 |---|---|
 | ![](screenshots/desktop.jpg) | ![](screenshots/deskedit.jpg) |
 
+Ten clocks:
+
+<img src="screenshots/clocks.gif" width="100%" alt="clock styles">
+
 One track, eight players:
 
 <img src="screenshots/players.gif" width="100%" alt="player styles">

@@ -52,24 +52,32 @@ Item {
         signal dragged(var s, real dx, real dy, bool free)
         hoverEnabled: true
         preventStealing: true
-        onPressed: (m) => {
-            fr.host.select(fr.modelData)
-            start = fr.store.grab(fr.modelData)
-            from = mapToItem(fr.parent, m.x, m.y)
-            moved = false
+        onPressed: m => {
+            fr.host.select(fr.modelData);
+            start = fr.store.grab(fr.modelData);
+            from = mapToItem(fr.parent, m.x, m.y);
+            moved = false;
         }
-        onPositionChanged: (m) => {
-            if (!pressed || !start) return
-            const p = mapToItem(fr.parent, m.x, m.y)
+        onPositionChanged: m => {
+            if (!pressed || !start)
+                return;
+            const p = mapToItem(fr.parent, m.x, m.y);
             if (!moved) {
-                if (Math.abs(p.x - from.x) + Math.abs(p.y - from.y) < 3) return
-                moved = true
-                fr.store.mark("")
+                if (Math.abs(p.x - from.x) + Math.abs(p.y - from.y) < 3)
+                    return;
+                moved = true;
+                fr.store.mark("");
             }
-            dragged(start, p.x - from.x, p.y - from.y, (m.modifiers & Qt.ShiftModifier) !== 0)
+            dragged(start, p.x - from.x, p.y - from.y, (m.modifiers & Qt.ShiftModifier) !== 0);
         }
-        onReleased: { start = null; fr.host.clearGuides() }
-        onCanceled: { start = null; fr.host.clearGuides() }
+        onReleased: {
+            start = null;
+            fr.host.clearGuides();
+        }
+        onCanceled: {
+            start = null;
+            fr.host.clearGuides();
+        }
     }
 
     Drag {
@@ -77,8 +85,11 @@ Item {
         anchors.fill: parent
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onDragged: (s, dx, dy, free) => {
-            const d = free ? { dx: dx, dy: dy } : fr.host.snap(s, dx, dy)
-            fr.store.move(s, d.dx, d.dy)
+            const d = free ? {
+                dx: dx,
+                dy: dy
+            } : fr.host.snap(s, dx, dy);
+            fr.store.move(s, d.dx, d.dy);
         }
     }
     Rectangle {
@@ -92,7 +103,10 @@ Item {
         border.width: 3
         border.color: fr.conf.cBg
         Drag {
-            anchors { fill: parent; margins: -6 }
+            anchors {
+                fill: parent
+                margins: -6
+            }
             cursorShape: fr.topGrip ? Qt.SizeVerCursor : Qt.SizeFDiagCursor
             onDragged: (s, dx, dy, free) => fr.store.resize(s, dx, dy)
         }

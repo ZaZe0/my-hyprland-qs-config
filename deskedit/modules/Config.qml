@@ -68,7 +68,6 @@ Item {
         return (o === undefined || o === null) ? def : o
     }
     function num(path, def) { const v = Number(get(path, def)); return isNaN(v) ? def : v }
-    function txt(key, def) { return String(get("labels." + key, def)) }
     function fs(key, def) { return Math.max(1, Math.round(num("fonts.sizes." + key, def))) }
 
     readonly property var defaults: ({

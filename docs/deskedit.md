@@ -67,6 +67,10 @@ All settings of the selected widget, in groups. Click a group to open it. Small 
 
 The folders at the top of the picker are `add.places` in `deskedit/settings.json`.
 
+## The clock
+
+`Style` switches between ten looks, the clock stays where it is. The dot changes the size. The card shows only the options that do something in this style.
+
 ## The player
 
 `Style` changes the whole look, and the size with it. The center stays in place.

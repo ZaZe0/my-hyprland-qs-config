@@ -191,12 +191,101 @@
     "y": 200,
     "anchor": "center",      // "top-left" or "center"
 
-    "format": "hh:mm:ss",         // qt format, "dd.MM  hh:mm" works too
+    // "text", "stack", "flip", "digital", "matrix", "analog", "ring", "wheel", "binary", "words"
+    // font.size sets the size of all of them. a block named like a style works only in that style
+    "style": "text",
+    "format": "hh:mm:ss",         // only for text. qt format, "dd.MM  hh:mm" works too
+    "seconds": true,              // every style except text and words
+    "hours24": true,              // every style except text
+    "blink": false,               // colon in text, digital, matrix and wheel
+    "opacity": 1,
     "color": "#e8d5e3",
+    "accent": "#c98d92",          // minutes, second hand, rings. text doesn't use it
     "font": {
       "family": "URW Gothic",
       "size": 200, // yes, it is huge
-      "bold": true
+      "bold": true,
+      "italic": false,
+      "spacing": 0,               // share of the size, like 0.05
+      "steady": false             // text: same width digits, so the line doesn't jump every second
+    },
+
+    // sizes below are shares of font.size, unless it says px
+    "date": {
+      "show": false,
+      "format": "dddd, d MMMM",
+      "position": "bottom",       // "bottom", "top"
+      "align": "center",          // "left", "center", "right"
+      "size": 0.2,
+      "gap": 0.08,
+      "color": "",                // "" = same as the clock
+      "alpha": 0.8,
+      "uppercase": false,
+      "locale": ""                // "" = system language, or "en_US", "ja_JP"
+    },
+
+    "effect": {
+      "type": "none",             // "none", "shadow", "glow"
+      "color": "#000000",
+      "alpha": 0.6,
+      "size": 24                  // blur, px, up to 64
+    },
+
+    "background": {
+      "color": "#16223d",
+      "alpha": 0,                 // 0 = no background
+      "radius": 28,               // px
+      "padding": 0.2,
+      "borderWidth": 0,           // px
+      "borderColor": "#8fa4d4",
+      "borderAlpha": 0.3
+    },
+
+    "analog": {
+      "numbers": "none",          // "none", "four", "all", "roman"
+      "ticks": "all",             // "all", "hours", "none"
+      "smooth": false,            // the second hand glides, costs more gpu
+      "rim": 0.02,
+      "hands": 1,                 // 2 = twice as thick
+      "faceColor": "#16223d",
+      "faceAlpha": 0.25
+    },
+    "flip": {
+      "cardColor": "#16223d",
+      "cardAlpha": 0.95,
+      "radius": 0.1,
+      "flipMs": 600               // 0 = no animation
+    },
+    "digital": {
+      "ghostAlpha": 0.08,         // segments that are off
+      "thick": 0.11,
+      "slant": 0.08
+    },
+    "matrix": {
+      "ghostAlpha": 0.08,         // dots that are off
+      "dot": 0.8,
+      "round": true
+    },
+    "ring": {
+      "width": 0.09,
+      "gap": 0.05,
+      "trackAlpha": 0.15,
+      "time": true                // digits inside
+    },
+    "wheel": {
+      "sideAlpha": 0.25,          // numbers above and below
+      "sideScale": 0.7,
+      "rollMs": 500               // 0 = no animation
+    },
+    "binary": {
+      "offAlpha": 0.12,
+      "corner": 0.5,              // 0.5 = circles, 0 = squares
+      "digits": true              // normal digits below, for the rest of us
+    },
+    "words": {
+      "form": "talk",             // "talk" = quarter to ten, "exact" = nine forty five
+      "align": "center",          // "left", "center", "right"
+      "uppercase": false
     }
   },
 

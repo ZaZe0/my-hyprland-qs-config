@@ -259,7 +259,7 @@ ShellRoot {
         }
         Process {
             id: scan
-            command: ["sh", "-c", "for f in \"$1\"/*.qml \"$1\"/*/*.qml; do [ -f \"$f\" ] || continue; printf '\\001%s\\n' \"${f##*/}\"; cat \"$f\"; done", "sh", win.file.replace(/\/[^\/]*$/, "") || "."]
+            command: ["sh", "-c", "for f in \"$1\"/*.qml \"$1\"/*/*.qml \"$1\"/*/*/*.qml; do [ -f \"$f\" ] || continue; printf '\\001%s\\n' \"${f##*/}\"; cat \"$f\"; done", "sh", win.file.replace(/\/[^\/]*$/, "") || "."]
             stdout: StdioCollector {
                 onStreamFinished: {
                     let found = [], top = {};

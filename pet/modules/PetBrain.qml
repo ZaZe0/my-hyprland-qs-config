@@ -100,12 +100,6 @@ Item {
         return lines[a] || ""
     }
 
-    readonly property var actionNames: ({
-        dance: "dance", sleep: "sleep", wake: "wake up", hop: "hop", flip: "do a flip",
-        travel: "run to another workspace", look: "look at the screen", say: "say something",
-        nothing: "do nothing", poke: "be happy", shatter: "break into pieces", hide: "hide", run: "run"
-    })
-
     readonly property string basePrompt: bc.system !== undefined && String(bc.system).trim().length
         ? String(bc.system).split("{name}").join(petName)
         : ("You are " + petName + ", a tiny cat girl who lives on a Linux (Hyprland) desktop and runs around on top of windows. "
@@ -183,22 +177,6 @@ Item {
             return "Done: you " + (actionDesc[act] || act) + "."
         }
         return "Error: unknown tool " + name
-    }
-
-    function toolsToTags(calls) {
-        const out = []
-        for (let i = 0; i < calls.length; i++) {
-            const f = calls[i] && calls[i].function
-            if (!f) continue
-            let a = f.arguments || {}
-            if (typeof a === "string") { try { a = JSON.parse(a) } catch (e) { a = {} } }
-            if (f.name === "look_at_screen" && lookTool) out.push({ action: "look", arg: "" })
-            else if (f.name === "open_program") {
-                const n = String(a.name || a.program || "").toLowerCase()
-                if (commands[n] !== undefined) out.push({ action: "run", arg: n })
-            }
-        }
-        return out
     }
 
     property bool busy: false

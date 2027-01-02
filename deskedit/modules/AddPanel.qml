@@ -12,27 +12,41 @@ Rectangle {
     readonly property bool still: mode !== "widget" && mode !== "replace"
     signal picked(string path)
     signal pickedAll(var paths)
-    signal closed()
+    signal closed
 
     readonly property var places: {
-        const l = conf.get("add.places", null)
-        return l && l.length ? Array.from(l).map(String) : ["./assets", "~/Pictures", "~/Downloads", "~/Videos"]
+        const l = conf.get("add.places", null);
+        return l && l.length ? Array.from(l).map(String) : ["./assets", "~/Pictures", "~/Downloads", "~/Videos"];
     }
-    function full(p) { return p.replace(/^~/, home).replace(/^\.(?=\/|$)/, wallDir) }
-    function url(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
-    function isVideo(p) { return /\.(mp4|webm|mkv|mov|avi)$/i.test(p) }
-    onVisibleChanged: if (visible && (!dir || still)) dir = full(still ? "./assets/parallax_backgrounds" : places[0])
+    function full(p) {
+        return p.replace(/^~/, home).replace(/^\.(?=\/|$)/, wallDir);
+    }
+    function url(p) {
+        return "file://" + p.split("/").map(encodeURIComponent).join("/");
+    }
+    function isVideo(p) {
+        return /\.(mp4|webm|mkv|mov|avi)$/i.test(p);
+    }
+    onVisibleChanged: if (visible && (!dir || still))
+        dir = full(still ? "./assets/parallax_backgrounds" : places[0])
     function all() {
-        const out = []
-        for (let i = 0; i < files.count; i++) if (!files.isFolder(i)) out.push(String(files.get(i, "filePath")))
-        const key = s => s.replace(/\d+/g, n => n.padStart(8, "0")).toLowerCase()
-        return out.sort((a, b) => key(a) < key(b) ? -1 : 1)
+        const out = [];
+        for (let i = 0; i < files.count; i++)
+            if (!files.isFolder(i))
+                out.push(String(files.get(i, "filePath")));
+        const key = s => s.replace(/\d+/g, n => n.padStart(8, "0")).toLowerCase();
+        return out.sort((a, b) => key(a) < key(b) ? -1 : 1);
     }
 
     radius: conf.num("panel.border.radius", 22)
     color: conf.alpha(conf.cBg, 0.97)
-    MouseArea { anchors.fill: parent }
-    BorderFx { anchors.fill: parent; spec: add.conf.border }
+    MouseArea {
+        anchors.fill: parent
+    }
+    BorderFx {
+        anchors.fill: parent
+        spec: add.conf.border
+    }
 
     FolderListModel {
         id: files
@@ -45,9 +59,18 @@ Rectangle {
 
     Row {
         id: top
-        anchors { left: parent.left; top: parent.top; margins: 18 }
+        anchors {
+            left: parent.left
+            top: parent.top
+            margins: 18
+        }
         spacing: 6
-        Btn { conf: add.conf; label: "↑"; enabled: add.dir.length > 1; onClicked: add.dir = add.dir.replace(/\/[^\/]*$/, "") || "/" }
+        Btn {
+            conf: add.conf
+            label: "↑"
+            enabled: add.dir.length > 1
+            onClicked: add.dir = add.dir.replace(/\/[^\/]*$/, "") || "/"
+        }
         Repeater {
             model: add.places
             Btn {
@@ -61,16 +84,31 @@ Rectangle {
     }
     Btn {
         id: close
-        anchors { right: parent.right; top: parent.top; margins: 18 }
+        anchors {
+            right: parent.right
+            top: parent.top
+            margins: 18
+        }
         conf: add.conf
         label: "✕"
         onClicked: add.closed()
     }
     Text {
         id: where
-        anchors { left: parent.left; right: parent.right; top: top.bottom; margins: 18; topMargin: 8 }
-        text: ({ widget: "New widget", replace: "Another file for the widget", layer: "New layer (goes to the front)", layerFile: "Another picture for the layer",
-                 folder: "Folder with layers, or click one picture" })[add.mode] + "  ·  " + add.dir.replace(add.home, "~")
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: top.bottom
+            margins: 18
+            topMargin: 8
+        }
+        text: ({
+            widget: "New widget",
+            replace: "Another file for the widget",
+            layer: "New layer (goes to the front)",
+            layerFile: "Another picture for the layer",
+            folder: "Folder with layers, or click one picture"
+        })[add.mode] + "  ·  " + add.dir.replace(add.home, "~")
         elide: Text.ElideMiddle
         color: add.conf.cSub
         font.family: add.conf.textFont
@@ -80,7 +118,11 @@ Rectangle {
     Btn {
         id: take
         visible: add.mode === "folder" && files.status === FolderListModel.Ready && files.count > 0 && !files.isFolder(files.count - 1)
-        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; margins: 18 }
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            margins: 18
+        }
         conf: add.conf
         active: true
         label: "Use every picture here as a layer"
@@ -88,7 +130,14 @@ Rectangle {
     }
     GridView {
         id: grid
-        anchors { left: parent.left; right: parent.right; top: where.bottom; bottom: take.visible ? take.top : parent.bottom; margins: 18; topMargin: 10 }
+        anchors {
+            left: parent.left
+            right: parent.right
+            top: where.bottom
+            bottom: take.visible ? take.top : parent.bottom
+            margins: 18
+            topMargin: 10
+        }
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         cellWidth: Math.floor(width / Math.max(1, Math.floor(width / 140)))
@@ -103,13 +152,20 @@ Rectangle {
             width: grid.cellWidth
             height: grid.cellHeight
             Rectangle {
-                anchors { fill: parent; margins: 4 }
+                anchors {
+                    fill: parent
+                    margins: 4
+                }
                 radius: 12
                 color: add.conf.alpha(add.conf.cCard, ma.containsMouse ? 1 : 0.6)
                 border.width: ma.containsMouse ? 1 : 0
                 border.color: add.conf.cAccent2
                 Image {
-                    anchors { fill: parent; margins: 8; bottomMargin: 26 }
+                    anchors {
+                        fill: parent
+                        margins: 8
+                        bottomMargin: 26
+                    }
                     visible: !cell.fileIsDir && !cell.video
                     source: visible ? add.url(cell.filePath) : ""
                     asynchronous: true
@@ -118,7 +174,10 @@ Rectangle {
                     sourceSize: Qt.size(240, 180)
                 }
                 Text {
-                    anchors { centerIn: parent; verticalCenterOffset: -9 }
+                    anchors {
+                        centerIn: parent
+                        verticalCenterOffset: -9
+                    }
                     visible: cell.fileIsDir || cell.video
                     text: cell.fileIsDir ? "\uf07b" : "\uf03d"
                     color: cell.fileIsDir ? add.conf.cAccent : add.conf.cAccent2
@@ -126,7 +185,12 @@ Rectangle {
                     font.pixelSize: 34
                 }
                 Text {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 7 }
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                        margins: 7
+                    }
                     horizontalAlignment: Text.AlignHCenter
                     text: cell.fileName
                     textFormat: Text.PlainText
@@ -140,7 +204,10 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (cell.fileIsDir) add.dir = cell.filePath; else add.picked(cell.filePath)
+                    onClicked: if (cell.fileIsDir)
+                        add.dir = cell.filePath
+                    else
+                        add.picked(cell.filePath)
                 }
             }
         }

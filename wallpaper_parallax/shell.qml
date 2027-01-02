@@ -3,6 +3,12 @@ import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick
 import "wallpaper"
+import "wallpaper/clock"
+import "wallpaper/cursor"
+import "wallpaper/lyrics"
+import "wallpaper/player"
+import "wallpaper/visualizer"
+import "wallpaper/widgets"
 
 ShellRoot {
     id: shell
@@ -28,7 +34,10 @@ ShellRoot {
     property var draft: ({})
     property string draftText: ""
     readonly property bool still: editing && draft._live !== true
-    function stopEditing() { editing = false; draftText = ""; }
+    function stopEditing() {
+        editing = false;
+        draftText = "";
+    }
     Timer {
         id: editWatch
         interval: 5000
@@ -47,23 +56,29 @@ ShellRoot {
             const w = all.find(x => x.modelData.name === screen) || all[0];
             return JSON.stringify(w.editGeometry());
         }
-        function end(): void { editWatch.stop(); shell.stopEditing(); }
+        function end(): void {
+            editWatch.stop();
+            shell.stopEditing();
+        }
     }
 
     function parseJsonc(text) {
         const s = String(text || "");
-        if (s.trim() === "") return null;
+        if (s.trim() === "")
+            return null;
 
         let a = "";
         for (let i = 0; i < s.length; i++) {
             const c = s[i];
             if (c === '"') {
                 let j = i + 1;
-                while (j < s.length && s[j] !== '"') j += (s[j] === "\\") ? 2 : 1;
+                while (j < s.length && s[j] !== '"')
+                    j += (s[j] === "\\") ? 2 : 1;
                 a += s.slice(i, j + 1);
                 i = j;
             } else if (c === "/" && s[i + 1] === "/") {
-                while (i + 1 < s.length && s[i + 1] !== "\n") i++;
+                while (i + 1 < s.length && s[i + 1] !== "\n")
+                    i++;
             } else if (c === "/" && s[i + 1] === "*") {
                 const e = s.indexOf("*/", i + 2);
                 i = e < 0 ? s.length : e + 1;
@@ -77,13 +92,16 @@ ShellRoot {
             const c = a[i];
             if (c === '"') {
                 let j = i + 1;
-                while (j < a.length && a[j] !== '"') j += (a[j] === "\\") ? 2 : 1;
+                while (j < a.length && a[j] !== '"')
+                    j += (a[j] === "\\") ? 2 : 1;
                 b += a.slice(i, j + 1);
                 i = j;
             } else if (c === ",") {
                 let j = i + 1;
-                while (j < a.length && /\s/.test(a[j])) j++;
-                if (a[j] !== "}" && a[j] !== "]") b += c;
+                while (j < a.length && /\s/.test(a[j]))
+                    j++;
+                if (a[j] !== "}" && a[j] !== "]")
+                    b += c;
             } else {
                 b += c;
             }
@@ -114,7 +132,10 @@ ShellRoot {
 
     function keysOf(type) {
         const out = isOn(type) ? [type] : [];
-        copies.forEach((c, i) => { if (c && c.type === type && c.enabled !== false) out.push("copies." + i); });
+        copies.forEach((c, i) => {
+            if (c && c.type === type && c.enabled !== false)
+                out.push("copies." + i);
+        });
         return out.join(",");
     }
 
@@ -129,7 +150,8 @@ ShellRoot {
         stdout: SplitParser {
             onRead: line => {
                 const p = line.split(",");
-                if (p.length < 2) return;
+                if (p.length < 2)
+                    return;
                 const x = parseFloat(p[0]);
                 const y = parseFloat(p[1]);
                 if (isFinite(x) && isFinite(y)) {
@@ -138,7 +160,8 @@ ShellRoot {
                 }
             }
         }
-        onRunningChanged: if (!running) cursorRestart.restart()
+        onRunningChanged: if (!running)
+            cursorRestart.restart()
     }
     Timer {
         id: cursorRestart
@@ -158,23 +181,44 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "parallax-wallpaper"
-            anchors { top: true; bottom: true; left: true; right: true }
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
             color: "black"
 
             function editGeometry() {
-                const out = { w: width, h: height, items: {} };
+                const out = {
+                    w: width,
+                    h: height,
+                    items: {}
+                };
                 const list = widgetsMod.itemAt(0);
                 for (let i = 0; i < clockMod.count; i++) {
                     const c = clockMod.itemAt(i);
-                    if (c) out.items[c.modelData] = { w: c.width, h: c.height, size: c.fontOpt("size", 120) };
+                    if (c)
+                        out.items[c.modelData] = {
+                            w: c.width,
+                            h: c.height,
+                            size: c.fontOpt("size", 120)
+                        };
                 }
                 for (let i = 0; i < playerMod.count; i++) {
                     const p = playerMod.itemAt(i);
-                    if (p) out.items[p.modelData] = { parts: p.parts() };
+                    if (p)
+                        out.items[p.modelData] = {
+                            parts: p.parts()
+                        };
                 }
                 for (let i = 0; list && i < list.count; i++) {
                     const w = list.itemAt(i);
-                    if (w) out.items["widgets.items." + i] = { natW: w.natW, natH: w.natH };
+                    if (w)
+                        out.items["widgets.items." + i] = {
+                            natW: w.natW,
+                            natH: w.natH
+                        };
                 }
                 return out;
             }
@@ -189,35 +233,60 @@ ShellRoot {
 
                 ModuleLoader {
                     keys: shell.keysOf("visualizer")
-                    delegate: Visualizer { required property string modelData; cfg: shell.section(modelData); parallax: par; slot: modelData.replace(/^visualizer$/, "").replace("copies.", "_") }
+                    delegate: Visualizer {
+                        required property string modelData
+                        cfg: shell.section(modelData)
+                        parallax: par
+                        slot: modelData.replace(/^visualizer$/, "").replace("copies.", "_")
+                    }
                 }
 
                 ModuleLoader {
                     id: clockMod
                     keys: shell.keysOf("clock")
-                    delegate: Clock { required property string modelData; cfg: shell.section(modelData); parallax: par }
+                    delegate: Clock {
+                        required property string modelData
+                        cfg: shell.section(modelData)
+                        parallax: par
+                    }
                 }
 
                 ModuleLoader {
                     id: playerMod
                     keys: shell.keysOf("player")
-                    delegate: Player { required property string modelData; cfg: shell.section(modelData); parallax: par; demo: shell.editing; showAll: shell.editing && shell.draft._parts === true }
+                    delegate: Player {
+                        required property string modelData
+                        cfg: shell.section(modelData)
+                        parallax: par
+                        demo: shell.editing
+                        showAll: shell.editing && shell.draft._parts === true
+                    }
                 }
 
                 ModuleLoader {
                     keys: shell.keysOf("lyrics")
-                    delegate: Lyrics { required property string modelData; cfg: shell.section(modelData); parallax: par }
+                    delegate: Lyrics {
+                        required property string modelData
+                        cfg: shell.section(modelData)
+                        parallax: par
+                    }
                 }
 
                 ModuleLoader {
                     id: widgetsMod
                     isOn: shell.isOn("widgets")
-                    delegate: Widgets { cfg: shell.section("widgets"); parallax: par }
+                    delegate: Widgets {
+                        cfg: shell.section("widgets")
+                        parallax: par
+                    }
                 }
 
                 ModuleLoader {
                     isOn: shell.isOn("cursor")
-                    delegate: Cursor { cfg: shell.section("cursor"); parallax: par }
+                    delegate: Cursor {
+                        cfg: shell.section("cursor")
+                        parallax: par
+                    }
                 }
             }
         }

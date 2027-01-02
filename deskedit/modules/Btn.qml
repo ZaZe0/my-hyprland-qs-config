@@ -8,14 +8,18 @@ Rectangle {
     property bool active: false
     property bool dim: false
     property color tint: conf.cText
-    signal clicked()
+    signal clicked
 
     implicitWidth: Math.max(implicitHeight, t.implicitWidth + 24)
     implicitHeight: 30
     radius: height / 2
     opacity: enabled ? 1 : 0.4
     color: active ? conf.cAccent : conf.alpha(conf.cCard, ma.containsMouse ? 1 : 0.75)
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color {
+        ColorAnimation {
+            duration: 120
+        }
+    }
 
     Text {
         id: t

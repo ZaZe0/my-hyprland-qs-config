@@ -28,7 +28,11 @@ Item {
         border.color: pf.tint
     }
     Text {
-        anchors { left: parent.left; bottom: parent.top; bottomMargin: 1 }
+        anchors {
+            left: parent.left
+            bottom: parent.top
+            bottomMargin: 1
+        }
         visible: pf.current || ma.containsMouse
         text: pf.store.partNames[pf.modelData]
         color: pf.tint
@@ -45,16 +49,29 @@ Item {
         signal dragged(var s, real dx, real dy)
         hoverEnabled: true
         preventStealing: true
-        onPressed: (m) => { pf.host.pickPart(pf.modelData); start = { x: pf.at.x, y: pf.at.y, size: pf.at.size, w: pf.width, h: pf.height }; from = mapToItem(pf.parent, m.x, m.y); moved = false }
-        onPositionChanged: (m) => {
-            if (!pressed || !start) return
-            const p = mapToItem(pf.parent, m.x, m.y)
+        onPressed: m => {
+            pf.host.pickPart(pf.modelData);
+            start = {
+                x: pf.at.x,
+                y: pf.at.y,
+                size: pf.at.size,
+                w: pf.width,
+                h: pf.height
+            };
+            from = mapToItem(pf.parent, m.x, m.y);
+            moved = false;
+        }
+        onPositionChanged: m => {
+            if (!pressed || !start)
+                return;
+            const p = mapToItem(pf.parent, m.x, m.y);
             if (!moved) {
-                if (Math.abs(p.x - from.x) + Math.abs(p.y - from.y) < 3) return
-                moved = true
-                pf.store.mark("")
+                if (Math.abs(p.x - from.x) + Math.abs(p.y - from.y) < 3)
+                    return;
+                moved = true;
+                pf.store.mark("");
             }
-            dragged(start, p.x - from.x, p.y - from.y)
+            dragged(start, p.x - from.x, p.y - from.y);
         }
         onReleased: start = null
         onCanceled: start = null
@@ -63,7 +80,10 @@ Item {
         id: ma
         anchors.fill: parent
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        onDragged: (s, dx, dy) => pf.store.setPart(pf.wid, pf.modelData, { x: s.x + dx, y: s.y + dy })
+        onDragged: (s, dx, dy) => pf.store.setPart(pf.wid, pf.modelData, {
+            x: s.x + dx,
+            y: s.y + dy
+        })
     }
     Rectangle {
         visible: pf.current
@@ -76,9 +96,14 @@ Item {
         border.width: 2
         border.color: pf.conf.cBg
         Drag {
-            anchors { fill: parent; margins: -6 }
+            anchors {
+                fill: parent
+                margins: -6
+            }
             cursorShape: Qt.SizeFDiagCursor
-            onDragged: (s, dx, dy) => pf.store.setPart(pf.wid, pf.modelData, { size: s.size * (1 + 2 * (Math.abs(dx) * s.w > Math.abs(dy) * s.h ? dx / s.w : dy / Math.max(20, s.h))) })
+            onDragged: (s, dx, dy) => pf.store.setPart(pf.wid, pf.modelData, {
+                size: s.size * (1 + 2 * (Math.abs(dx) * s.w > Math.abs(dy) * s.h ? dx / s.w : dy / Math.max(20, s.h)))
+            })
         }
     }
 }

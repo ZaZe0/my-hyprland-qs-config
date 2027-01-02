@@ -635,9 +635,6 @@ Item {
         anchors.fill: parent
         anchors.margins: root.padding
 
-        readonly property real viewW: width
-        readonly property real viewH: height
-
         Item {
             id: listView
             anchors.fill: parent

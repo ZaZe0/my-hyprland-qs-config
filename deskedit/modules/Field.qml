@@ -9,16 +9,22 @@ ColumnLayout {
     required property var spec
     required property var base
     property bool open: false
-    signal done()
+    signal done
 
     readonly property var p: base.concat(spec.t.split("."))
     readonly property var value: spec.type === "layer" ? null : store.val(p, spec.def)
     readonly property bool wide: spec.type === "text" || spec.type === "cmd" || spec.type === "list"
     function set(v) {
-        if (spec.t === "style" && store.isPlayer(base)) { store.restyle(base, v); return }
-        put(v)
+        if (spec.t === "style" && store.hasLook(base)) {
+            store.restyle(base, v);
+            return;
+        }
+        put(v);
     }
-    function put(v) { store.mark(p.join(".")); store.put([[p, v, spec.def]]) }
+    function put(v) {
+        store.mark(p.join("."));
+        store.put([[p, v, spec.def]]);
+    }
 
     spacing: 4
 
@@ -51,7 +57,16 @@ ColumnLayout {
         }
         Loader {
             visible: !fl.wide
-            sourceComponent: ({ num: cNum, bool: cBool, controls: cControls, color: cColor, choice: cChoice, font: cChoice, layer: cLayer, optnum: cOpt })[fl.spec.type] || null
+            sourceComponent: ({
+                num: cNum,
+                bool: cBool,
+                controls: cControls,
+                color: cColor,
+                choice: cChoice,
+                font: cChoice,
+                layer: cLayer,
+                optnum: cOpt
+            })[fl.spec.type] || null
         }
     }
     Loader {
@@ -75,17 +90,29 @@ ColumnLayout {
             min: fl.spec.min
             max: fl.spec.max
             value: Number(fl.value) || 0
-            onEdited: (v) => fl.set(v)
+            onEdited: v => fl.set(v)
             onDone: fl.done()
         }
     }
     Component {
         id: cBool
-        Btn { conf: fl.conf; implicitHeight: 26; active: fl.value === true; label: active ? "Yes" : "No"; onClicked: fl.set(!active) }
+        Btn {
+            conf: fl.conf
+            implicitHeight: 26
+            active: fl.value === true
+            label: active ? "Yes" : "No"
+            onClicked: fl.set(!active)
+        }
     }
     Component {
         id: cControls
-        Btn { conf: fl.conf; implicitHeight: 26; active: !!fl.value; label: active ? "Yes" : "No"; onClicked: fl.set(active ? false : true) }
+        Btn {
+            conf: fl.conf
+            implicitHeight: 26
+            active: !!fl.value
+            label: active ? "Yes" : "No"
+            onClicked: fl.set(active ? false : true)
+        }
     }
     Component {
         id: cChoice
@@ -110,16 +137,21 @@ ColumnLayout {
                 color: fl.value ? fl.value : "transparent"
                 border.width: 1
                 border.color: fl.conf.cSub
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fl.open = !fl.open }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: fl.open = !fl.open
+                }
             }
             Box {
                 width: 92
                 conf: fl.conf
                 value: String(fl.value)
                 hint: "auto"
-                onCommit: (t) => {
-                    const c = t.trim().replace(/^(?=[0-9a-f]{6}$)/i, "#")
-                    if (c === "" ? fl.spec.def === "" : /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) fl.set(c)
+                onCommit: t => {
+                    const c = t.trim().replace(/^(?=[0-9a-f]{6}$)/i, "#");
+                    if (c === "" ? fl.spec.def === "" : /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c))
+                        fl.set(c);
                 }
                 onDone: fl.done()
             }
@@ -133,7 +165,13 @@ ColumnLayout {
             conf: fl.conf
             value: fl.value === null || fl.value === undefined ? "" : String(fl.value)
             hint: fl.spec.hint
-            onCommit: (t) => { const v = Number(t.replace(",", ".")); if (t.trim() === "") fl.set(null); else if (isFinite(v)) fl.set(v) }
+            onCommit: t => {
+                const v = Number(t.replace(",", "."));
+                if (t.trim() === "")
+                    fl.set(null);
+                else if (isFinite(v))
+                    fl.set(v);
+            }
             onDone: fl.done()
         }
     }
@@ -145,10 +183,25 @@ ColumnLayout {
             readonly property var pAfter: fl.base.concat("afterLayer")
             readonly property bool at: fl.store.val(pAt, null) !== null
             readonly property real n: Number(fl.store.val(at ? pAt : pAfter, 0))
-            function put(onLayer, v) { fl.store.mark("layer"); fl.store.put([[pAt, onLayer ? v : null], [pAfter, onLayer ? null : v]]) }
+            function put(onLayer, v) {
+                fl.store.mark("layer");
+                fl.store.put([[pAt, onLayer ? v : null], [pAfter, onLayer ? null : v]]);
+            }
             spacing: 4
-            Btn { conf: fl.conf; implicitHeight: 26; label: lr.at ? "on" : "after"; onClicked: lr.put(!lr.at, lr.n) }
-            NumField { conf: fl.conf; value: lr.n; min: lr.at ? 0 : -1; max: 99; onEdited: (v) => lr.put(lr.at, v); onDone: fl.done() }
+            Btn {
+                conf: fl.conf
+                implicitHeight: 26
+                label: lr.at ? "on" : "after"
+                onClicked: lr.put(!lr.at, lr.n)
+            }
+            NumField {
+                conf: fl.conf
+                value: lr.n
+                min: lr.at ? 0 : -1
+                max: 99
+                onEdited: v => lr.put(lr.at, v)
+                onDone: fl.done()
+            }
         }
     }
     Component {
@@ -156,12 +209,20 @@ ColumnLayout {
         Box {
             conf: fl.conf
             hint: fl.spec.type === "cmd" ? "command" : fl.spec.type === "list" ? "comma separated" : ""
-            value: fl.spec.type === "cmd" ? fl.store.clickText(fl.base, fl.spec.t.split(".")[1])
-                 : fl.spec.type === "list" ? Array.from(fl.value || []).join(", ") : String(fl.value === null || fl.value === undefined ? "" : fl.value)
-            onCommit: (t) => {
-                if (fl.spec.type === "cmd") fl.store.setClick(fl.base, fl.spec.t.split(".")[1], t)
-                else if (fl.spec.type === "list") fl.set(t.split(",").map(x => x.trim()).filter(x => x))
-                else fl.set(t)
+            value: {
+                if (fl.spec.type === "cmd")
+                    return fl.store.clickText(fl.base, fl.spec.t.split(".")[1]);
+                if (fl.spec.type === "list")
+                    return Array.from(fl.value || []).join(", ");
+                return fl.value === null || fl.value === undefined ? "" : String(fl.value);
+            }
+            onCommit: t => {
+                if (fl.spec.type === "cmd")
+                    fl.store.setClick(fl.base, fl.spec.t.split(".")[1], t);
+                else if (fl.spec.type === "list")
+                    fl.set(t.split(",").map(x => x.trim()).filter(x => x));
+                else
+                    fl.set(t);
             }
             onDone: fl.done()
         }
@@ -178,14 +239,20 @@ ColumnLayout {
                     implicitHeight: 26
                     label: modelData[1]
                     active: fl.value === modelData[0]
-                    onClicked: { fl.open = false; fl.set(modelData[0]) }
+                    onClicked: {
+                        fl.open = false;
+                        fl.set(modelData[0]);
+                    }
                 }
             }
         }
     }
     Component {
         id: cPick
-        ColorPick { value: fl.value ? fl.value : "#ffffff"; onPicked: (c) => fl.set(c) }
+        ColorPick {
+            value: fl.value ? fl.value : "#ffffff"
+            onPicked: c => fl.set(c)
+        }
     }
     Component {
         id: cFonts
@@ -203,7 +270,11 @@ ColumnLayout {
                 radius: 8
                 color: fl.value === modelData ? fl.conf.cAccent : fl.conf.alpha(fl.conf.cCard, fma.containsMouse ? 1 : 0)
                 Text {
-                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                    anchors {
+                        fill: parent
+                        leftMargin: 8
+                        rightMargin: 8
+                    }
                     verticalAlignment: Text.AlignVCenter
                     text: fd.modelData || "default"
                     elide: Text.ElideRight
@@ -211,7 +282,13 @@ ColumnLayout {
                     font.family: fd.modelData || fl.conf.textFont
                     font.pixelSize: fl.conf.fs("label", 13)
                 }
-                MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fl.set(fd.modelData) }
+                MouseArea {
+                    id: fma
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: fl.set(fd.modelData)
+                }
             }
         }
     }
