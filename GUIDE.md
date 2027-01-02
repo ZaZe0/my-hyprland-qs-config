@@ -236,7 +236,7 @@ Put it next to `"volume"`, `"mic"` and `"brightness"`. This one is for the keybo
 - Remove a name from `sections` and that part is gone.
 - `CPU` and `Memory` buttons change the list of processes.
 - "kept awake by" shows which programs don't let your NVIDIA card sleep. Good for finding what eats the battery.
-- No temperature? Change the path in `sensors.cpuTemp`, the default is for Intel.
+- No temperature? Intel and AMD are found by themselves, for the rest see [docs/config.md](docs/config.md#system-panel).
 
 ## Calendar
 
@@ -280,6 +280,7 @@ pet() { qs -p ~/.config/quickshell/pet/shell.qml ipc call pet "$@"; }
 
 pet say "hello"
 pet timer 25
+pet remind 5 "tea"
 pet action dance
 pet ask "how are you?"
 ```

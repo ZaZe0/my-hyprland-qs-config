@@ -346,6 +346,7 @@ Item {
 
     function abortFetch() {
         gen++;
+        fetchTimer.stop();
         if (xhr) {
             const x = xhr;
             xhr = null;
@@ -366,11 +367,12 @@ Item {
 
         const x = new XMLHttpRequest();
         xhr = x;
-        x.timeout = fetchTimeoutMs;
+        fetchTimer.restart();
         x.onreadystatechange = function () {
             if (x.readyState !== 4) return;
             if (g !== gen) return;
             xhr = null;
+            fetchTimer.stop();
             if (x.status === 200) {
                 let arr = null;
                 try { arr = JSON.parse(x.responseText); } catch (e) { arr = null; }
@@ -395,6 +397,13 @@ Item {
         lines = [];
         showNotice("error");
         if (retryMs > 0 && retries < 3) retryTimer.restart();
+    }
+
+    // XMLHttpRequest in qml has no timeout of its own
+    Timer {
+        id: fetchTimer
+        interval: Math.max(1000, root.fetchTimeoutMs)
+        onTriggered: { root.abortFetch(); root.networkFail(); }
     }
 
     Timer {
@@ -689,6 +698,7 @@ Item {
                             id: txt
                             width: ln.width / Math.max(1, root.currentScale)
                             x: root.alignKey === "left" ? 0 : (root.alignKey === "right" ? ln.width - width : (ln.width - width) / 2)
+                            textFormat: Text.PlainText
                             text: ln.shown
                             wrapMode: Text.WordWrap
                             horizontalAlignment: root.hAlign
@@ -731,7 +741,10 @@ Item {
 
             Connections {
                 target: root
-                function onCurIdxChanged() { if (lineView.visible) lineAnim.restart(); }
+                function onCurIdxChanged() {
+                    if (lineView.visible) lineAnim.restart();
+                    else { lineAnim.stop(); lineView.shownIdx = root.curIdx; lineView.chOpacity = 1; lineView.chShift = 0; }
+                }
                 function onLinesChanged() { lineAnim.stop(); lineView.shownIdx = -1; lineView.chOpacity = 1; lineView.chShift = 0; }
             }
 
@@ -759,6 +772,7 @@ Item {
                 Text {
                     id: curText
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: root.dispText(lineView.curLine)
                     wrapMode: Text.WordWrap
                     horizontalAlignment: root.hAlign
@@ -777,6 +791,7 @@ Item {
                     visible: root.lineShowNext
                     y: curText.height + root.lineSpacing
                     width: parent.width
+                    textFormat: Text.PlainText
                     text: root.dispText(lineView.nextLine)
                     wrapMode: Text.WordWrap
                     horizontalAlignment: root.hAlign

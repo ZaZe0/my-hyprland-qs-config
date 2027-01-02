@@ -97,7 +97,9 @@ PanelWindow {
     }
     function launch(e) {
         if (!e) return
-        e.execute()
+        // execute() forgets about the terminal
+        if (e.runInTerminal) Quickshell.execDetached(toList(panel.gopt("apps", "terminal", ["kitty", "-e"])).concat(toList(e.command)))
+        else e.execute()
         panel.open = false
     }
 

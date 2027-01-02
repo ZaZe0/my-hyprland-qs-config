@@ -6,6 +6,7 @@ Item {
 
     property var cfg: ({})
     property string src: ""
+    property bool loud: true
 
     function opt(k, d) { return (cfg && cfg[k] !== undefined) ? cfg[k] : d; }
 
@@ -104,7 +105,7 @@ Item {
         id: player
         source: root.src
         videoOutput: out
-        audioOutput: AudioOutput { volume: root.curVolume; muted: root.curMuted }
+        audioOutput: AudioOutput { volume: root.curVolume; muted: root.curMuted || !root.loud }
         loops: root.opt("loop", true) ? MediaPlayer.Infinite : 1
         playbackRate: root.opt("speed", 1.0)
 

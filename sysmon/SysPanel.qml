@@ -221,7 +221,7 @@ PanelWindow {
             SYSMON_TOP: String(win.get("procs.count", 6)),
             SYSMON_NVSMI: win.get("update.nvidiaSmi", true) ? "1" : "0",
             SYSMON_DISK: String(win.get("sensors.disk", "/")),
-            SYSMON_TEMP: String(win.get("sensors.cpuTemp", "/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input"))
+            SYSMON_TEMP: String(win.get("sensors.cpuTemp", ""))
         })
         stdout: SplitParser {
             onRead: line => {
@@ -262,7 +262,9 @@ PanelWindow {
         left: win.get("panel.marginLeft", 10)
     }
     implicitWidth: get("panel.width", 420)
-    implicitHeight: card.implicitHeight
+    // small screen: the rest is under the mouse wheel
+    readonly property real maxH: screen ? screen.height - get("panel.marginTop", 8) - 60 : 1000
+    implicitHeight: Math.min(maxH, card.implicitHeight)
 
     HyprlandFocusGrab {
         windows: [win]
@@ -421,6 +423,11 @@ PanelWindow {
     readonly property var sections: {
         const s = list(get("sections", null))
         return s.length ? s.map(String) : ["header", "graphs", "procs", "gpu", "energy", "io"]
+    }
+    // no battery or no gpu, no empty space
+    function hasData(name) {
+        if (name === "gpu") return !!(d.nv || d.ig)
+        return name !== "energy" || !!d.bat
     }
     function sectionComp(name) {
         switch (name) {
@@ -794,6 +801,7 @@ PanelWindow {
     Rectangle {
         id: card
         width: parent.width
+        height: parent.height
         implicitHeight: body.implicitHeight + 2 * win.get("panel.padding", 16)
         radius: win.has(win.obj(win.get("panel.border", null)).radius) ? Number(win.get("panel.border.radius", 22)) : 22
         color: win.alpha(win.cBg, win.get("panel.opacity", 0.92))
@@ -808,28 +816,36 @@ PanelWindow {
             z: 100
         }
 
-        ColumnLayout {
-            id: body
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: win.get("panel.padding", 16) }
-            spacing: win.get("panel.spacing", 16)
+        Flickable {
+            anchors { fill: parent; margins: win.get("panel.padding", 16) }
+            contentHeight: body.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            clip: interactive
 
-            Repeater {
-                model: win.sections
-                delegate: Loader {
-                    required property string modelData
-                    Layout.fillWidth: true
-                    visible: win.sectionComp(modelData) !== null
-                    sourceComponent: win.sectionComp(modelData)
+            ColumnLayout {
+                id: body
+                width: parent.width
+                spacing: win.get("panel.spacing", 16)
+
+                Repeater {
+                    model: win.sections
+                    delegate: Loader {
+                        required property string modelData
+                        Layout.fillWidth: true
+                        visible: win.sectionComp(modelData) !== null && win.hasData(modelData)
+                        sourceComponent: win.sectionComp(modelData)
+                    }
                 }
-            }
 
-            Text {
-                visible: win.d.cpu === undefined
-                Layout.alignment: Qt.AlignHCenter
-                text: win.get("labels.loading", "collecting data…")
-                color: win.cSub
-                font.family: win.textFont
-                font.pixelSize: win.fs("small", 12)
+                Text {
+                    visible: win.d.cpu === undefined
+                    Layout.alignment: Qt.AlignHCenter
+                    text: win.get("labels.loading", "collecting data…")
+                    color: win.cSub
+                    font.family: win.textFont
+                    font.pixelSize: win.fs("small", 12)
+                }
             }
         }
     }

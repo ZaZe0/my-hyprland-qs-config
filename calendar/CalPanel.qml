@@ -23,7 +23,7 @@ PanelWindow {
         if (!open && Date.now() - closedAt < 400) return
         open = !open
     }
-    function goToday() { now = new Date(); viewY = now.getFullYear(); viewM = now.getMonth(); sel = null }
+    function goToday() { now = new Date(); viewY = now.getFullYear(); viewM = now.getMonth(); sel = null; hover = null }
     onOpenChanged: {
         if (!open) closedAt = Date.now()
         else goToday()
@@ -39,6 +39,7 @@ PanelWindow {
         while (m < 0) { m += 12; y-- }
         while (m > 11) { m -= 12; y++ }
         viewM = m; viewY = y
+        hover = null
     }
 
     function stripJsonc(src) {

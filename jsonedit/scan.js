@@ -96,7 +96,7 @@ function listText(text, n, val) {
     if (!kids.length || old.indexOf("\n") < 0) return "[" + val.map(v => JSON.stringify(v)).join(", ") + "]";
     const parts = kids.map((k, i) => {
         const before = text.slice(i ? kids[i - 1].end : n.start + 1, k.start);
-        const after = text.slice(k.end, i < kids.length - 1 ? kids[i + 1].start : n.end - 1).split("\n")[0];
+        const after = text.slice(k.end, i < kids.length - 1 ? kids[i + 1].start : n.end - 1).split(/\r?\n/)[0];
         const nl = before.indexOf("\n");
         const tail = /\/[\/*].*$/.exec(after);
         return { json: JSON.stringify(k.value), raw: text.slice(k.start, k.end), lead: nl < 0 ? "" : before.slice(nl), tail: tail ? "  " + tail[0] : "", used: false };
@@ -111,6 +111,24 @@ function listText(text, n, val) {
         out += (p && p.lead ? p.lead : (p && i ? " " : "\n" + pad)) + (p ? p.raw : j) + comma + (p ? p.tail : "");
     });
     return out + (cut < 0 ? (/\/\/.*$/.test(out.split("\n").pop()) ? "\n" : "") : end.slice(cut)) + "]";
+}
+
+// the value as it is written in the file, to bring back a list with all its comments
+function raw(text, path) {
+    let n = parse(text);
+    for (const k of path) {
+        n = (n.kids || []).find(c => String(c.key) === String(k));
+        if (!n) return "";
+    }
+    return Array.isArray(n.value) ? text.slice(n.start, n.end) : "";
+}
+function putRaw(text, path, lines) {
+    let n = parse(text);
+    for (const k of path) {
+        n = (n.kids || []).find(c => String(c.key) === String(k));
+        if (!n) throw new Error("can't find " + path.join("."));
+    }
+    return text.slice(0, n.start) + lines + text.slice(n.end);
 }
 
 // change one value, touch nothing else. comments are sacred
@@ -130,7 +148,8 @@ function set(text, path, val) {
     for (let k = path.length - 1; k > d; k--) { const o = {}; o[path[k]] = v; v = o; }
     const pad = "  ".repeat(d + 1);
     const add = "\n" + pad + JSON.stringify(path[d]) + ": " + JSON.stringify(v) + (n.kids.length ? "," : "\n");
-    return text.slice(0, n.start + 1) + add + text.slice(n.start + 1);
+    const at = n.start + 1 + /^(?:[ \t]*\/\/[^\r\n]*)?/.exec(text.slice(n.start + 1))[0].length;
+    return text.slice(0, at) + add + text.slice(at);
 }
 
 function rows(text, qml) {

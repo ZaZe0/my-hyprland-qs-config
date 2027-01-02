@@ -10,7 +10,7 @@
 #   ./install.sh --yes               don't ask
 
 all=(wallpaper_parallax sidepanel sysmon calendar clipboard pet deskedit jsonedit)
-src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
+src=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P) || exit 1
 dst="$HOME/.config/quickshell"
 backup="$HOME/.config/quickshell-backup-$(date +%Y%m%d-%H%M%S)"
 
@@ -98,6 +98,11 @@ for m in "${pick[@]}"; do
         if ! mkdir -p "$backup" || ! mv "$dst/$m" "$backup/"; then echo "can't back up $m, stopping"; exit 1; fi
     fi
     cp -R "$src/$m" "$dst/" || { echo "can't copy $m, stopping"; exit 1; }
+    # your pins move to the new version
+    if [ "$m" = clipboard ] && [ -d "$backup/clipboard/data" ]; then
+        rm -rf "$dst/clipboard/data"
+        cp -a "$backup/clipboard/data" "$dst/clipboard/" || echo "  pins are still in $backup/clipboard/data"
+    fi
     echo "  $m"
 done
 

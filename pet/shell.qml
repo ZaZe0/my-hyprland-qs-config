@@ -81,7 +81,7 @@ Scope {
 
         function toggle(): void {
             if (petWin.isShattered || !petWin.visible) petWin.restoreFromShatter()
-            else petWin.visible = false
+            else { petWin.closeChat(); petWin.visible = false }
         }
 
         function show(): void {
@@ -90,6 +90,7 @@ Scope {
         }
 
         function hide(): void {
+            petWin.closeChat()
             petWin.visible = false
         }
 
@@ -107,6 +108,10 @@ Scope {
 
         function timer(minutes: real): void {
             petWin.startTimer(minutes)
+        }
+
+        function remind(minutes: real, text: string): void {
+            petWin.startTimer(minutes, text)
         }
 
         function stopwatch(): void {

@@ -48,6 +48,7 @@ Rectangle {
 
         Text {
             width: parent.width
+            textFormat: Text.PlainText
             text: card.player ? card.player.identity : ""
             elide: Text.ElideRight
             font.family: theme.textFont
@@ -56,6 +57,7 @@ Rectangle {
         }
         Text {
             width: parent.width
+            textFormat: Text.PlainText
             text: card.player && card.player.trackTitle ? card.player.trackTitle : "Unknown track"
             elide: Text.ElideRight
             font.family: theme.textFont
@@ -65,6 +67,7 @@ Rectangle {
         }
         Text {
             width: parent.width
+            textFormat: Text.PlainText
             text: card.player ? card.player.trackArtist : ""
             elide: Text.ElideRight
             font.family: theme.textFont

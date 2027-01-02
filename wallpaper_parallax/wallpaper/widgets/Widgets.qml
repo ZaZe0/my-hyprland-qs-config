@@ -134,7 +134,14 @@ Repeater {
 
         function opt(k, d) { return (modelData && modelData[k] !== undefined) ? modelData[k] : d; }
 
-        readonly property bool on: opt("enabled", true)
+        readonly property bool on: opt("enabled", true) && widgets.parallax.here(modelData)
+        // the same video on two screens, one of them keeps quiet
+        readonly property bool loud: {
+            const all = Quickshell.screens, px = widgets.parallax;
+            for (let i = 0; i < all.length; i++)
+                if (px.isFor(widgets.cfg, all[i].name) && px.isFor(modelData, all[i].name)) return all[i].name === px.screenName;
+            return true;
+        }
         readonly property string type: opt("type", "image")
         readonly property string resolved: widgets.parallax.url(opt("source", ""))
         readonly property bool isVideo: type === "video"
@@ -186,7 +193,7 @@ Repeater {
                 id: still
                 anchors.fill: parent
                 visible: !w.isVideo && !w.animated
-                source: (!w.isVideo && !w.animated) ? w.resolved : ""
+                source: (w.on && !w.isVideo && !w.animated) ? w.resolved : ""
                 fillMode: w.fill
                 smooth: w.opt("smooth", true)
                 mipmap: w.opt("smooth", true)
@@ -198,7 +205,7 @@ Repeater {
                 id: anim
                 anchors.fill: parent
                 visible: !w.isVideo && w.animated
-                source: (!w.isVideo && w.animated) ? w.resolved : ""
+                source: (w.on && !w.isVideo && w.animated) ? w.resolved : ""
                 fillMode: w.fill
                 smooth: w.opt("smooth", true)
                 playing: w.opt("playing", true)
@@ -214,6 +221,7 @@ Repeater {
                 onLoaded: {
                     item.cfg = Qt.binding(() => w.modelData);
                     item.src = Qt.binding(() => w.resolved);
+                    item.loud = Qt.binding(() => w.loud);
                 }
                 onStatusChanged: if (status === Loader.Error)
                     console.warn("widgets: can't load VideoWidget.qml (needs qt6-multimedia)")

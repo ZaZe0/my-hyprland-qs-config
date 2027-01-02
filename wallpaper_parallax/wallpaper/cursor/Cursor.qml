@@ -26,8 +26,10 @@ Item {
     property bool wanted: false
     property bool applied: false
 
+    // the first one is for hyprland.lua, the second for hyprland.conf
     function command(on) {
-        return ["hyprctl", "eval", "hl.config({ cursor = { invisible = " + (on ? "true" : "false") + " } })"];
+        const v = on ? "true" : "false";
+        return ["sh", "-c", 'hyprctl eval "hl.config({ cursor = { invisible = $1 } })" | grep -qx ok || hyprctl keyword cursor:invisible "$1"', "sh", v];
     }
 
     Process {

@@ -98,8 +98,13 @@ Item {
         if (!v.length) return 0;
         if (scrollSource === "peak") return Math.max.apply(null, v);
         const n = scrollSource === "bass" ? Math.max(1, Math.round(v.length / 4)) : v.length;
+        return middle(v, n);
+    }
+    // cava puts two channels side by side, the bass of both meets in the middle
+    function middle(v, n) {
+        const from = Math.max(0, Math.floor((v.length - n) / 2));
         let s = 0;
-        for (let i = 0; i < n; i++) s += v[i];
+        for (let i = from; i < from + n; i++) s += v[i] || 0;
         return s / n;
     }
 
@@ -176,9 +181,7 @@ Item {
         if (scrollOn) b = current;
         else {
             const k = Math.max(1, Math.round(lv.length * pulseBands));
-            let s = 0;
-            for (let i = 0; i < k; i++) s += lv[i] || 0;
-            b = s / k;
+            b = middle(lv, k);
         }
         const now = Date.now();
         bassAvg = bassAvg * 0.92 + b * 0.08;
@@ -268,7 +271,7 @@ Item {
         quiet = mx < silenceThr;
         if (silenceOn) {
             silentMs = quiet ? silentMs + dt : 0;
-            present = silentMs < silenceDelay;
+            present = !quiet || silentMs < silenceDelay;
         } else present = true;
 
         if (!dirty && !peaksMoving && !(extraStyle && extra.moving)) return;
@@ -303,9 +306,11 @@ Item {
     onStyleChanged: dirty = true
     onBarCountChanged: { peaks = []; peakHold = []; dirty = true; }
 
+    // stereo needs an even number, one extra bar at the end is not shown
+    readonly property int cavaBars: 2 * Math.ceil((scrollOn ? scrollBands : barCount) / 2)
     readonly property string cavaConf:
         "[general]\n" +
-        "bars = " + (scrollOn ? scrollBands : barCount) + "\n" +
+        "bars = " + cavaBars + "\n" +
         "framerate = " + framerate + "\n" +
         "[input]\n" +
         "method = " + inputMethod + "\n" +

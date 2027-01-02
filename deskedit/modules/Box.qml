@@ -17,9 +17,17 @@ Rectangle {
     color: conf.alpha(conf.cBg, 0.9)
     border.width: editing ? 1 : 0
     border.color: conf.cAccent2
-    onValueChanged: if (!input.activeFocus)
-        input.text = value
-    Component.onCompleted: input.text = value
+    property string shown: ""
+    // + and - work while the field is focused, show the new number unless something is being typed
+    onValueChanged: {
+        if (!input.activeFocus || input.text === shown)
+            input.text = value;
+        shown = value;
+    }
+    Component.onCompleted: {
+        input.text = value;
+        shown = value;
+    }
 
     TextInput {
         id: input

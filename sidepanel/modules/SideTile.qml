@@ -189,6 +189,7 @@ Item {
             width: parent.width
             visible: text.length > 0
             horizontalAlignment: tile.centered ? Text.AlignHCenter : Text.AlignLeft
+            textFormat: Text.PlainText
             text: tile.sub
             elide: Text.ElideRight
             font.family: tile.theme.textFont

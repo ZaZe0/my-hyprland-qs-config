@@ -9,6 +9,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -491,6 +492,9 @@ def main():
         print(f"  skipped the empty ones: {n} layers out of {args.layers}")
 
     os.makedirs(outdir, exist_ok=True)
+    for old in os.listdir(outdir):  # a run with more layers leaves extra ones
+        if re.fullmatch(r"layer\d\d\.png", old):
+            os.remove(os.path.join(outdir, old))
     print(f"Saving {n} layers to {outdir}/ ...")
 
     layers = []

@@ -38,6 +38,9 @@ ShellRoot {
         property string status: ""
         property bool bad: false
         property bool sure: false
+        property bool writeFailed: false
+        // quickshell keeps running without windows, so leave by hand
+        onClosed: { drop(); if (cfg.autosave) save(); Qt.quit(); }
         property var menu: null
 
         // edits are not on disk yet, saved are
@@ -141,10 +144,11 @@ ShellRoot {
             } catch (e) { all = []; say("Error in the file: " + e.message, true); }
         }
 
-        function put(r, v) {
+        function rawOf(r) { try { return Scan.raw(json.text(), r.path); } catch (e) { return ""; } }
+        function put(r, v, raw) {
             const e = Object.assign({}, edits);
             if (same(v, base(r.id))) delete e[r.id];
-            else e[r.id] = { path: r.path, v: v };
+            else e[r.id] = { path: r.path, v: v, raw: raw || "" };
             edits = e;
             sure = false;
             if (bad) say("");
@@ -155,7 +159,7 @@ ShellRoot {
             if (same(old, v)) return;
             // dragging a slider is one step, not a hundred
             if (h && h.r.id === r.id && now - h.t < 700) h.t = now;
-            else undoList = undoList.concat({ r: r, v: old, t: now });
+            else undoList = undoList.concat({ r: r, v: old, t: now, raw: rawOf(r) });
             redoList = [];
             put(r, v);
         }
@@ -164,8 +168,8 @@ ShellRoot {
             if (!undoList.length) return;
             const h = undoList[undoList.length - 1];
             undoList = undoList.slice(0, -1);
-            redoList = redoList.concat({ r: h.r, v: val(h.r), t: 0 });
-            put(h.r, h.v);
+            redoList = redoList.concat({ r: h.r, v: val(h.r), t: 0, raw: rawOf(h.r) });
+            put(h.r, h.v, h.raw);
             say("Undone: " + h.r.id);
         }
         function redo() {
@@ -173,8 +177,8 @@ ShellRoot {
             if (!redoList.length) return;
             const h = redoList[redoList.length - 1];
             redoList = redoList.slice(0, -1);
-            undoList = undoList.concat({ r: h.r, v: val(h.r), t: 0 });
-            put(h.r, h.v);
+            undoList = undoList.concat({ r: h.r, v: val(h.r), t: 0, raw: rawOf(h.r) });
+            put(h.r, h.v, h.raw);
             say("Redone: " + h.r.id);
         }
         function save() {
@@ -182,11 +186,21 @@ ShellRoot {
             try {
                 const old = json.text();
                 let t = old;
-                for (const id in edits) t = Scan.set(t, edits[id].path, edits[id].v);
+                for (const id in edits) {
+                    const e = edits[id];
+                    if (e.raw && same(Scan.parse(e.raw).value, e.v)) t = Scan.putRaw(t, e.path, e.raw);
+                    else t = Scan.set(t, e.path, e.v);
+                }
                 Scan.parse(t);
                 if (cfg.backup) keep(old);
                 written = t;
+                writeFailed = false;
                 json.setText(t);
+                if (writeFailed) {
+                    written = "";
+                    json.reload();
+                    throw new Error("can't write " + file);
+                }
                 const s = Object.assign({}, saved);
                 for (const id in edits) s[id] = edits[id].v;
                 saved = s;
@@ -242,7 +256,7 @@ ShellRoot {
                 if (win.cfg.scanQml && !scan.running) scan.running = true;
             }
             onLoadFailed: if (win.file) win.say("Can't read " + win.file, true)
-            onSaveFailed: win.say("Can't write " + win.file, true)
+            onSaveFailed: { win.writeFailed = true; win.say("Can't write " + win.file, true); }
         }
         // every module next to this one
         Process {

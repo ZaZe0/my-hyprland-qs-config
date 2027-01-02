@@ -1073,6 +1073,7 @@ Item {
                             id: titleText
                             x: titleBox.rolls ? -titleBox.roll * (implicitWidth - titleBox.width) : 0
                             width: titleBox.rolls ? implicitWidth : titleBox.width
+                            textFormat: Text.PlainText
                             text: card.shownTitle || (card.sample ? "Track title" : root.unknownTrackText)
                             color: root.tint(root.cText, root.aTitle)
                             font.family: root.fontFamily || Qt.application.font.family
@@ -1108,6 +1109,7 @@ Item {
                         height: implicitHeight * card.contentFade
                         visible: root.showArtist
                         horizontalAlignment: info.align
+                        textFormat: Text.PlainText
                         text: card.shownArtist || (card.sample ? "Artist" : "")
                         color: root.tint(root.cText, root.aArtist)
                         font.family: root.fontFamily || Qt.application.font.family

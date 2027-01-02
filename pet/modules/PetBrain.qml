@@ -45,7 +45,7 @@ Item {
     readonly property int eventsContext: bc.eventsContext !== undefined ? Number(bc.eventsContext) : 5
     readonly property string historyPath: {
         const f = historyFile.trim()
-        if (!enabled || !f.length) return ""
+        if (!f.length) return ""
         if (f.startsWith("/")) return f
         if (f.startsWith("~/")) return Quickshell.env("HOME") + f.slice(1)
         return Quickshell.shellPath(f.replace(/^\.\//, ""))
@@ -219,7 +219,8 @@ Item {
 
     function runCommand(name) {
         if (!enabled) return false
-        const c = commands[String(name || "").toLowerCase()]
+        const key = String(name || "").toLowerCase()
+        const c = commandNames.indexOf(key) >= 0 ? commands[key] : null
         if (!c) return false
         if (isList(c.cmd)) Quickshell.execDetached(Array.prototype.slice.call(c.cmd).map(String))
         else Quickshell.execDetached(["sh", "-c", String(c.cmd)])
@@ -228,6 +229,8 @@ Item {
     }
 
     property bool historyLoaded: false
+    // slice(-0) means everything, found out the hard way
+    function tail(list) { return historyKeep > 0 ? list.slice(-historyKeep) : [] }
 
     function forget() {
         history = []
@@ -235,7 +238,7 @@ Item {
     }
 
     function loadHistory() {
-        if (!historyPath.length) return
+        if (!enabled || !historyPath.length) return
         let list = []
         try {
             const txt = histFile.text()
@@ -253,7 +256,7 @@ Item {
             console.warn("[pet brain] can't read " + historyPath + ": " + (e.message || e))
             return
         }
-        history = list.slice(-historyKeep)
+        history = tail(list)
         historyLoaded = true
     }
 
@@ -261,7 +264,7 @@ Item {
         if (!historyPath.length) return
         histFile.setText(JSON.stringify({
             pet: petName, model: model, saved: new Date().toISOString(),
-            messages: history.slice(-historyKeep)
+            messages: tail(history)
         }, null, 2) + "\n")
     }
 
@@ -286,8 +289,7 @@ Item {
         if (lookEnabled && lookOnEvents.indexOf(k) >= 0 && Date.now() - lastLook > lookCooldownMs)
             Qt.callLater(() => brain.look("Something just happened: " + t + "."))
         if (!logEvents || !t.length) return
-        history = history.concat([{ role: "event", kind: k, content: t, time: new Date().toISOString() }])
-                         .slice(-historyKeep)
+        history = tail(history.concat([{ role: "event", kind: k, content: t, time: new Date().toISOString() }]))
         saveSoon()
     }
 
@@ -445,7 +447,8 @@ Item {
                     return
                 }
 
-                const tags = brain.extractTags(brain.partial)
+                // a song title is not a reason to open programs, only you can ask for that
+                const tags = brain.extractTags(brain.partial).filter(t => keep || t.action !== "run")
                 let answer = brain.clean(brain.partial).trim()
                 const last = tags.length ? tags[0] : (used.length ? used[used.length - 1] : null)
                 if (!answer.length && last) answer = brain.actionLine(last.action, last.arg)
@@ -454,18 +457,16 @@ Item {
                 timeoutTimer.stop()
                 const now = new Date().toISOString()
                 if (answerOnly && answer.length) {
-                    brain.history = brain.history.concat([{ role: "assistant", content: answer, time: now }])
-                                                 .slice(-brain.historyKeep)
+                    brain.history = brain.tail(brain.history.concat([{ role: "assistant", content: answer, time: now }]))
                     brain.saveHistory()
                 } else if (keep && answer.length) {
-                    brain.history = brain.history.concat([
+                    brain.history = brain.tail(brain.history.concat([
                         { role: "user", content: q, time: asked },
                         { role: "assistant", content: answer, time: now }
-                    ]).slice(-brain.historyKeep)
+                    ]))
                     brain.saveHistory()
                 } else if (!keep && answer.length && brain.logEvents) {
-                    brain.history = brain.history.concat([{ role: "assistant", auto: true, content: answer, time: now }])
-                                                 .slice(-brain.historyKeep)
+                    brain.history = brain.tail(brain.history.concat([{ role: "assistant", auto: true, content: answer, time: now }]))
                     brain.saveSoon()
                 }
                 brain.finished(answer.length ? answer : brain.emptyReply())
@@ -653,7 +654,9 @@ Item {
         }
     }
 
-    onEnabledChanged: if (!enabled) {
+    onEnabledChanged: if (enabled) {
+        if (!historyLoaded) loadHistory()
+    } else {
         cancel()
         if (decideXhr) { const x = decideXhr; decideXhr = null; try { x.abort() } catch (e) {} }
         shot.running = false

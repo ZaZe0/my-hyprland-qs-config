@@ -44,13 +44,33 @@ Item {
             }
         }
         onLoadFailed: st.error = "Can't read " + path
-        onSaveFailed: st.error = "Can't write " + path
+        onSaveFailed: {
+            st.writeFailed = true;
+            st.error = "Can't write " + path;
+        }
+    }
+    property bool writeFailed: false
+    property bool stale: false
+    function reload() {
+        cur = base;
+        file.reload();
+        try {
+            take(file.text());
+            error = "";
+        } catch (e) {
+            error = "Error in the wallpaper settings.json: " + e.message;
+        }
     }
     function take(text) {
         const doc = Items.tag(Scan.parse(text).value);
+        stale = false;
         baseText = text;
         base = doc;
         cur = doc;
+        // old steps belong to the old file
+        undoList = [];
+        redoList = [];
+        lastKey = "";
     }
 
     function at(p) {
@@ -582,16 +602,21 @@ Item {
         try {
             const old = file.text();
             if (old !== baseText) {
-                const now = Items.tag(Scan.parse(old).value), len = (d, p) => {
-                    const l = p.reduce((o, k) => o && o[k], d);
-                    return l ? l.length : 0;
-                };
-                if ([["copies"], ["widgets", "items"], ["parallax", "layers"]].some(p => len(now, p) !== len(base, p)))
-                    throw new Error("settings.json was changed by another program, close the editor and open it again");
+                // edits in lists go by number, so the same list can't be changed in two places
+                const now = Items.tag(Scan.parse(old).value);
+                const list = (d, p) => p.reduce((o, k) => o && o[k], d) || [];
+                const both = [["copies"], ["widgets", "items"], ["parallax", "layers"]].some(p => {
+                    const was = list(base, p);
+                    return !Items.same(was, list(now, p)) && !Items.same(was, list(cur, p));
+                });
+                if (both) {
+                    stale = true;
+                    throw new Error("settings.json was changed by another program. Reload drops your changes and takes the new file");
+                }
             }
             const t = Items.diff(old, base, cur, []);
             const check = JSON.parse(conf.stripJsonc(t));
-            if (old === baseText && !Items.same(check, Items.clean(cur)))
+            if (old === baseText && !Items.same(Items.clean(Items.tag(check)), Items.clean(cur)))
                 throw new Error("the check failed, the file is not changed");
             if (conf.get("behavior.backup", true) !== false && !kept) {
                 kept = true;
@@ -599,11 +624,13 @@ Item {
                 const d = dir + "/deskedit_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss");
                 Quickshell.execDetached(["sh", "-c", 'mkdir -p "$1" && printf %s "$2" > "$1/settings.json"', "sh", d, old]);
             }
+            writeFailed = false;
             file.setText(t);
+            if (writeFailed) {
+                file.reload();
+                throw new Error("can't write " + file.path);
+            }
             take(t);
-            undoList = [];
-            redoList = [];
-            lastKey = "";
             error = "";
             return true;
         } catch (e) {

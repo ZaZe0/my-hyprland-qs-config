@@ -5,7 +5,13 @@ interval="${SYSMON_INTERVAL:-2}"
 topn="${SYSMON_TOP:-6}"
 nvsmi="${SYSMON_NVSMI:-1}"
 diskpath="${SYSMON_DISK:-/}"
-tempglob="${SYSMON_TEMP:-/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input}"
+tempglob="${SYSMON_TEMP:-}"
+if [ -z "$tempglob" ]; then
+  for d in /sys/class/hwmon/hwmon*; do
+    name=""; read -r name 2>/dev/null < "$d/name"
+    case "$name" in coretemp|k10temp|zenpower) tempglob="$d/temp1_input"; break ;; esac
+  done
+fi
 
 tmp=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/sysmon.XXXXXX") || exit 1
 trap 'rm -rf "$tmp"' EXIT
@@ -213,8 +219,8 @@ fi
 prev_rx=""; prev_tx=""; prev_rd=""; prev_wr=""; prev_io_t=""; io_out='"rx":null,"tx":null,"rd":null,"wr":null'
 io_json() {
   local rx tx rds="" wrs="" t dt nrx="null" ntx="null" nrd="null" nwr="null"
-  read -r rx tx < <(awk -F'[: ]+' 'NR > 2 && $2 != "lo" { r += $3; s += $11 } END { print r + 0, s + 0 }' /proc/net/dev)
-  [ -n "$diskdev" ] && [ -r "/sys/block/$diskdev/stat" ] && read -r _ _ rds _ _ _ wrs _ < "/sys/block/$diskdev/stat"
+  read -r rx tx < <(awk -F'[: ]+' '{ sub(/^ */, " ") } NR > 2 && $2 != "lo" { r += $3; s += $11 } END { printf "%.0f %.0f\n", r, s }' /proc/net/dev)
+  [ -n "$diskdev" ] && [ -r "/sys/class/block/$diskdev/stat" ] && read -r _ _ rds _ _ _ wrs _ < "/sys/class/block/$diskdev/stat"
   t=$(now_ms)
   if [ -n "$prev_io_t" ] && [ "$t" -gt "$prev_io_t" ]; then
     dt=$(( t - prev_io_t ))

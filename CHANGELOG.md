@@ -2,6 +2,43 @@
 
 Versions start with 0 because it's still growing. Names and keys in the json files can change between them, so keep a copy of yours before updating.
 
+## v0.5.0
+
+The big cleaning. I went through all the code and found more than I wanted to.
+
+New:
+- `screens` in any wallpaper module, copy or widget: show it only on the monitors you want
+- `Reload` button in `deskedit` when something else changed the file
+- timers with a name: `pet remind 5 "tea"`, or `timer:5:tea` in the menu
+- `apps.terminal` in the side panel, for apps like htop
+- sensors of AMD processors are found by themselves
+
+Fixed, the important ones:
+- network speed in `sysmon` was hundreds of times too low, it counted packets
+- both editors said "Saved" when the file could not be written
+- `+` and `-` in `deskedit` lost their numbers, redo could bring back old settings
+- the cat never did anything on its own
+- without Ollama the cat showed an error for every song
+- `install.sh` left clipboard pins in the backup
+
+Fixed, the rest:
+- the visualizer disappeared with an odd number of bars, and bass effects listened to the highs
+- the cursor module did nothing with `hyprland.conf`
+- lyrics could get stuck on a server that doesn't answer
+- a video on two monitors played its sound twice
+- turned off gifs were still loaded
+- the wallpaper doesn't ask for the cursor when nothing moves
+- the system panel didn't fit on small screens, and had holes without a battery or a gpu
+- brightness slider on a desktop could find the light of your network card
+- Wi-Fi name in other languages, Power tile on laptops without `performance`, Bluetooth tile hanging without its service
+- the resize dot in `deskedit` could hide behind the edge, comments stay with their layers when you reorder them
+- `jsonedit` kept running after you closed it, undo brings back lists with their comments
+- song titles and lyrics are plain text now, no html
+
+Changed:
+- `update.historySec` and `update.background` in `sysmon.json` never worked, now it is `history.seconds` and `history.stepSec`
+- `travel` of the cat stays on its own monitor
+
 ## v0.4.6
 
 New:

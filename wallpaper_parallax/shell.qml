@@ -130,10 +130,10 @@ ShellRoot {
         return s !== null && typeof s === "object" && s.enabled !== false;
     }
 
-    function keysOf(type) {
-        const out = isOn(type) ? [type] : [];
+    function keysOf(type, par) {
+        const out = isOn(type) && par.here(cfg[type]) ? [type] : [];
         copies.forEach((c, i) => {
-            if (c && c.type === type && c.enabled !== false)
+            if (c && c.type === type && c.enabled !== false && par.here(c))
                 out.push("copies." + i);
         });
         return out.join(",");
@@ -143,9 +143,19 @@ ShellRoot {
     property real cursorY: 0
     readonly property int cursorPollMs: Math.max(5, Number(section("parallax").pollMs) || 33)
 
+    // no reason to ask where the cursor is when nothing moves
+    readonly property bool needsCursor: {
+        const p = section("parallax");
+        const moves = p.strength !== 0 && Array.isArray(p.layers) && p.layers.length > 0;
+        return moves || isOn("cursor");
+    }
+    // a new pollMs needs a new process, the timer below starts it
+    onCursorPollMsChanged: if (cursorPoll.processId)
+        cursorPoll.running = false
+
     Process {
         id: cursorPoll
-        running: true
+        running: shell.needsCursor
         command: ["sh", "-c", 'while hyprctl cursorpos; do sleep "$1"; done', "sh", String(shell.cursorPollMs / 1000)]
         stdout: SplitParser {
             onRead: line => {
@@ -166,7 +176,7 @@ ShellRoot {
     Timer {
         id: cursorRestart
         interval: 2000
-        onTriggered: cursorPoll.running = true
+        onTriggered: cursorPoll.running = Qt.binding(() => shell.needsCursor)
     }
 
     Variants {
@@ -228,11 +238,12 @@ ShellRoot {
                 cfg: shell.section("parallax")
                 win: panel
                 still: shell.still
+                everywhere: shell.editing
                 cx: shell.still ? panel.screen.x + panel.screen.width / 2 : shell.cursorX
                 cy: shell.still ? panel.screen.y + panel.screen.height / 2 : shell.cursorY
 
                 ModuleLoader {
-                    keys: shell.keysOf("visualizer")
+                    keys: shell.keysOf("visualizer", par)
                     delegate: Visualizer {
                         required property string modelData
                         cfg: shell.section(modelData)
@@ -243,7 +254,7 @@ ShellRoot {
 
                 ModuleLoader {
                     id: clockMod
-                    keys: shell.keysOf("clock")
+                    keys: shell.keysOf("clock", par)
                     delegate: Clock {
                         required property string modelData
                         cfg: shell.section(modelData)
@@ -253,7 +264,7 @@ ShellRoot {
 
                 ModuleLoader {
                     id: playerMod
-                    keys: shell.keysOf("player")
+                    keys: shell.keysOf("player", par)
                     delegate: Player {
                         required property string modelData
                         cfg: shell.section(modelData)
@@ -264,7 +275,7 @@ ShellRoot {
                 }
 
                 ModuleLoader {
-                    keys: shell.keysOf("lyrics")
+                    keys: shell.keysOf("lyrics", par)
                     delegate: Lyrics {
                         required property string modelData
                         cfg: shell.section(modelData)
@@ -274,7 +285,7 @@ ShellRoot {
 
                 ModuleLoader {
                     id: widgetsMod
-                    isOn: shell.isOn("widgets")
+                    isOn: shell.isOn("widgets") && par.here(shell.section("widgets"))
                     delegate: Widgets {
                         cfg: shell.section("widgets")
                         parallax: par
@@ -282,7 +293,7 @@ ShellRoot {
                 }
 
                 ModuleLoader {
-                    isOn: shell.isOn("cursor")
+                    isOn: shell.isOn("cursor") && par.here(shell.section("cursor"))
                     delegate: Cursor {
                         cfg: shell.section("cursor")
                         parallax: par

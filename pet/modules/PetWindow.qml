@@ -166,6 +166,7 @@ PanelWindow {
     property bool bubbleOn: false
 
     property string timerMode: ""
+    property string timerText: ""
     property real timerStartMs: 0
     property real timerEndMs: 0
     property real timerNow: 0
@@ -277,7 +278,7 @@ PanelWindow {
         if (timerMode === "") return ""
         const countdown = timerMode === "countdown"
         const ms = countdown ? Math.max(0, timerEndMs - timerNow) : Math.max(0, timerNow - timerStartMs)
-        return (countdown ? "Timer " : "Stopwatch ") + fmtTime(ms, countdown)
+        return (countdown ? (timerText || "Timer") + " " : "Stopwatch ") + fmtTime(ms, countdown)
     }
 
     Component.onCompleted: {
@@ -419,16 +420,18 @@ PanelWindow {
         return h > 0 ? (h + ":" + p(m) + ":" + p(s)) : (p(m) + ":" + p(s))
     }
 
-    function startTimer(minutes) {
+    function startTimer(minutes, text) {
         let min = Number(minutes)
         if (!(min > 0)) min = 25
         const now = Date.now()
         timerMode = "countdown"
+        timerText = String(text || "").trim().slice(0, 40)
         timerStartMs = now
         timerEndMs = now + min * 60000
         timerNow = now
-        logEvent("The user set a timer for " + min + " minutes", "timer")
-        say("Timer set for " + (Math.round(min) === min ? min : min.toFixed(1)) + " min")
+        const what = timerText ? ": " + timerText : ""
+        logEvent("The user set a timer for " + min + " minutes" + what, "timer")
+        say("Timer set for " + (Math.round(min) === min ? min : min.toFixed(1)) + " min" + what)
     }
 
     function toggleStopwatch() {
@@ -456,17 +459,17 @@ PanelWindow {
 
     function finishTimer() {
         timerMode = ""
-        logEvent("The timer went off", "timer")
+        logEvent("The timer went off" + (timerText ? ": " + timerText : ""), "timer")
         sleeping = false
         if (visible && !isShattered) {
-            say("Time's up!", 12000)
+            say(timerText ? timerText + "! Time's up!" : "Time's up!", 12000)
             startDance()
             spawnHearts(6)
             sfx("onTimer")
         }
         Quickshell.execDetached(["sh", "-c",
-            'command -v notify-send >/dev/null 2>&1 && notify-send -a "$1" "Timer" "Time is up!"; exit 0',
-            "sh", win.petName])
+            'command -v notify-send >/dev/null 2>&1 && notify-send -a "$1" "${2:-Timer}" "Time is up!"; exit 0',
+            "sh", win.petName, timerText])
     }
 
     function startDance() {
@@ -528,9 +531,14 @@ PanelWindow {
         try {
             const cur = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : undefined
             if (cur === undefined) return true
+            // other monitors have their own workspaces, leave them alone
+            const mine = win.screen ? win.screen.name : ""
+            const mon = Hyprland.focusedMonitor
+            if (mon && mine && mon.name !== mine) return false
             const list = Hyprland.workspaces.values
             for (let i = 0; i < list.length; i++) {
                 const id = list[i].id
+                if (list[i].monitor && mine && list[i].monitor.name !== mine) continue
                 if (id > 0 && (dir > 0 ? id > cur : id < cur)) return true
             }
             return false
@@ -565,7 +573,7 @@ PanelWindow {
     function crossWorkspace(dir) {
         travelDir = 0
         lastWsSwitch = Date.now()
-        switchWorkspace(dir > 0 ? "e+1" : "e-1")
+        switchWorkspace(dir > 0 ? "m+1" : "m-1")
         logEvent("You ran to the " + (dir > 0 ? "next" : "previous") + " workspace on your own", "travel")
         platforms = []
         posX = dir > 0 ? 0 : width - petSize
@@ -637,7 +645,7 @@ PanelWindow {
 
         if (name === "hide") {
             if (!peaceful) triggerShatter(0, -450, "the user hid you (in hardcore mode that means smashing you)")
-            else { logEvent("The user hid you", "hide"); visible = false }
+            else { logEvent("The user hid you", "hide"); closeChat(); visible = false }
         }
         else if (name === "restart") restartShell()
         else if (name === "quit") Qt.quit()
@@ -649,7 +657,10 @@ PanelWindow {
         else if (name === "flip") flip()
         else if (name === "shatter") triggerShatter(0, -300, "the user smashed you with a command")
         else if (name === "say") say(arg)
-        else if (name === "timer") startTimer(parseFloat(arg))
+        else if (name === "timer") {
+            const at = arg.indexOf(":")
+            startTimer(parseFloat(arg), at < 0 ? "" : arg.slice(at + 1))
+        }
         else if (name === "stopwatch") toggleStopwatch()
         else if (name === "stoptimer") stopTimer()
         else if (name === "chat") openChat()
@@ -661,12 +672,15 @@ PanelWindow {
             petBrain.forget()
             say("Chat history cleared.")
         }
-        else if (name === "ask") petBrain.chat(arg)
+        else if (name === "ask") { quiet = false; petBrain.chat(arg) }
         else if (name === "look") petBrain.look("", true)
         else if (name === "run") petBrain.runCommand(arg)
         else if (name === "travel") {
             const d = arg === "left" ? -1 : (arg === "right" ? 1 : 0)
-            if (!startTravel(d)) say("Nowhere to go.")
+            if (!canTravel(-1) && !canTravel(1)) { say("Nowhere to go."); return }
+            isWandering = false
+            wake()
+            if (!startTravel(d)) say("Not now.")
         }
     }
 
@@ -823,6 +837,7 @@ PanelWindow {
 
     function triggerShatter(impactVx, impactVy, cause) {
         if (isShattered) return
+        closeChat()
         const sp = Math.round(Math.hypot(impactVx || 0, impactVy || 0))
         logEvent("You died — you shattered into pieces"
                  + (cause ? ": " + cause : (sp > 0 ? " (impact at " + sp + " px/s)" : "")), "death")
@@ -1275,16 +1290,6 @@ PanelWindow {
         function onFocusedWorkspaceChanged() { win.onWorkspaceSwitched() }
     }
 
-    NumberAnimation {
-        id: enterAnim
-        target: win
-        property: "enterOpacity"
-        from: 0
-        to: 1
-        duration: 260
-        easing.type: Easing.OutQuad
-    }
-
     Timer {
         id: bubbleTimer
         repeat: false
@@ -1306,12 +1311,14 @@ PanelWindow {
         interval: 700
         repeat: false
         onTriggered: {
-            if (win.musicTrack.length > 0 && win.musicTrack !== win.lastAnnounced && !win.isShattered) {
+            if (win.visible && win.musicTrack.length > 0 && win.musicTrack !== win.lastAnnounced && !win.isShattered) {
                 win.lastAnnounced = win.musicTrack
                 win.logEvent("A song started playing: " + win.musicTrack, "music")
-                if (petBrain.enabled && win.brainCfg.commentTracks === true && !petBrain.busy && !win.chatOpen)
+                if (petBrain.enabled && win.brainCfg.commentTracks === true && !petBrain.busy && !win.chatOpen) {
+                    win.quiet = true
+                    win.ifSilent = "Now playing: " + win.musicTrack
                     petBrain.ask("The song \"" + win.musicTrack + "\" just started playing. Comment on it in one short sentence.", false)
-                else
+                } else
                     win.say("Now playing: " + win.musicTrack, 5000)
             }
         }
@@ -1384,6 +1391,7 @@ PanelWindow {
     function sendChat() {
         const t = chatInput.text.trim()
         if (!t.length) return
+        quiet = false
         chatInput.text = ""
         petBrain.chat(t)
     }
@@ -1402,6 +1410,7 @@ PanelWindow {
             if (a === "travel") return grounded && (canTravel(-1) || canTravel(1))
             if (a === "hop" || a === "flip" || a === "dance") return grounded
             if (a === "look") return petBrain.lookEnabled
+            if (a === "shatter") return !win.peaceful
             return true
         })
     }
@@ -1423,7 +1432,6 @@ PanelWindow {
         }
         if (petBrain.allowedActions.indexOf(a) < 0) return false
         const p = String(phrase || "").trim()
-        const what = petBrain.actionNamesUk[a] || a
         logEvent("You decided on your own to " + (petBrain.actionDesc[a] || a) + (p.length ? " and said \"" + p + "\"" : ""), "will")
         if (a === "say" || a === "nothing") {
             if (p.length) say(p)
@@ -1441,7 +1449,8 @@ PanelWindow {
     }
 
     function randomChoice(list) {
-        const acts = list.filter(a => a !== "say")
+        // no dice roll should end with a dead or missing cat
+        const acts = list.filter(a => ["say", "shatter", "hide", "travel"].indexOf(a) < 0)
         return acts.length ? acts[Math.floor(Math.random() * acts.length)] : ""
     }
 
@@ -1474,6 +1483,8 @@ PanelWindow {
         }
     }
     property var pendingActions: []
+    property bool quiet: false
+    property string ifSilent: ""
 
     Connections {
         target: petBrain
@@ -1507,10 +1518,18 @@ PanelWindow {
         }
         function onChunk(text) { if (text.length) win.say(text, 120000) }
         function onFinished(text) {
+            win.quiet = false
+            if (!text.length) { win.bubbleOn = false; return }
             win.say(text, Math.min(20000, 3000 + text.length * 70))
             win.sfx("onAnswer")
         }
-        function onFailed(reason) { win.say("Error: " + reason, 9000) }
+        // nobody asked, so nobody needs to hear about the error
+        function onFailed(reason) {
+            if (!win.quiet) { win.say("Error: " + reason, 9000); return }
+            win.quiet = false
+            if (win.ifSilent.length) win.say(win.ifSilent, 5000)
+            else win.bubbleOn = false
+        }
     }
 
     Timer {
@@ -1522,6 +1541,8 @@ PanelWindow {
         onTriggered: {
             interval = win.nextChatterMs()
             if (petBrain.busy || win.bubbleOn || win.isDragging) return
+            win.quiet = true
+            win.ifSilent = ""
             petBrain.ask("Say something short and cute on your own, without asking the user anything. It is "
                 + Qt.formatTime(new Date(), "hh:mm")
                 + (win.musicActive ? " and \"" + win.musicTrack + "\" is playing" : "") + ".", false)
@@ -1904,53 +1925,14 @@ PanelWindow {
         }
     }
 
-    Text {
-        id: bubbleMeasure
-        visible: false
-        text: win.bubbleText
-        font.pixelSize: 13
-        font.bold: true
-    }
-
-    Rectangle {
-        id: bubble
-        width: Math.min(300, bubbleMeasure.implicitWidth) + 24
-        height: bubbleLabel.implicitHeight + 16
-        radius: 12
-        color: win.bubbleTheme.bg || "#1a1b26"
-        border.width: 1
-        border.color: win.bubbleTheme.border || "#7aa2f7"
-        opacity: (win.bubbleOn && !win.isShattered) ? 1 : 0
-        visible: opacity > 0.01
-        x: Math.max(8, Math.min(win.width - width - 8, win.posX + win.petSize / 2 - width / 2))
-        y: Math.max(4, (chatBox.visible ? chatBox.y : (timerBadge.visible ? timerBadge.y : win.posY)) - height - 10)
+    PetBubble {
         z: 97
-
-        Behavior on opacity { NumberAnimation { duration: 140 } }
-
-        Rectangle {
-            width: 12
-            height: 12
-            rotation: 45
-            z: -1
-            x: Math.max(10, Math.min(bubble.width - 22, win.posX + win.petSize / 2 - bubble.x - 6))
-            y: bubble.height - 7
-            color: bubble.color
-            border.width: 1
-            border.color: bubble.border.color
-        }
-
-        Text {
-            id: bubbleLabel
-            x: 12
-            y: 8
-            width: parent.width - 24
-            text: win.bubbleText
-            wrapMode: Text.Wrap
-            color: win.bubbleTheme.text || "#c0caf5"
-            font.pixelSize: 13
-            font.bold: true
-        }
+        text: win.bubbleText
+        on: win.bubbleOn && !win.isShattered
+        theme: win.bubbleTheme
+        petX: win.posX + win.petSize / 2
+        bottomY: chatBox.visible ? chatBox.y : (timerBadge.visible ? timerBadge.y : win.posY)
+        areaW: win.width
     }
 
     Rectangle {

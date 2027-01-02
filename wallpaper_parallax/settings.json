@@ -72,8 +72,8 @@
       // frequency goes colorLow to colorHigh, height goes colorBottom to colorTop
       // "frequency" or "height"
       "colorMode": "height",
-      "colorLow":  "#f2b48c",  // bass
-      "colorHigh": "#5ec4d8",  // highs
+      "colorLow":  "#f2b48c",  // left
+      "colorHigh": "#5ec4d8",  // right
       "edgeOpacity": 1.0,      // tips of the bars, 0..1
       "centerOpacity": 0.45,   // middle line, 0..1
 
@@ -625,6 +625,9 @@
       }
     ]
   },
+
+  // several monitors? add "screens": ["DP-1"] to any module, copy or widget and it stays only there.
+  // names are in `hyprctl monitors`
 
   // copies of the clock, player, lyrics or visualizer. "type" and then the same options,
   // like { "type": "clock", "x": 300, "y": 200, "format": "dd.MM", "afterLayer": 3 }

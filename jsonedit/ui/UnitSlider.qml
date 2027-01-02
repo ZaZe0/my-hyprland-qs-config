@@ -40,7 +40,7 @@ Row {
         value: String(s.value)
         onCommitted: t => {
             const x = Number(t.trim().replace(",", "."));
-            if (t.trim() === "" || isNaN(x)) { s.ed.say("This one needs a number", true); text = value; }
+            if (t.trim() === "" || !isFinite(x)) { s.ed.say("This one needs a number", true); text = value; }
             else s.changed(x);
         }
     }

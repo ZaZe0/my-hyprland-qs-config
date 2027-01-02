@@ -7,4 +7,5 @@ case "$(powerprofilesctl get)" in
     *)           next=balanced ;;
 esac
 
-powerprofilesctl set "$next" || powerprofilesctl set balanced
+# not every laptop has performance
+powerprofilesctl set "$next" || powerprofilesctl set power-saver

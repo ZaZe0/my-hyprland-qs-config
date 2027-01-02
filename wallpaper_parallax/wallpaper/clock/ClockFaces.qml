@@ -592,10 +592,15 @@ Item {
         implicitWidth: f.digitW * 2 * 0.9 + f.u * 0.1
         implicitHeight: row * 2.7
         clip: true
-        Component.onCompleted: {
+        function reset() {
+            roll.stop();
             goal = value - first;
             pos = goal;
         }
+        Component.onCompleted: reset()
+        // 12 or 24 hours
+        onFirstChanged: reset()
+        onCountChanged: reset()
         onValueChanged: {
             const step = ((value - first - goal) % count + count) % count;
             goal += step > count / 2 ? step - count : step;

@@ -54,6 +54,7 @@
     "height": 720,                   // px
     "gap": 10,                       // px from the panel
     "columns": 5,                    // pinned icons per row
+    "terminal": ["kitty", "-e"],     // for apps like htop
     "collapsed": false,              // folded into the little tab
     "toggle": { "width": 14, "height": 64 },   // the tab, px
     "border": {
@@ -132,7 +133,7 @@
       "stateCmd": { "sh": [
         "if [ \"$(nmcli radio wifi)\" = enabled ]; then",
         "  echo on",
-        "  nmcli -t -f active,ssid dev wifi 2>/dev/null | awk -F: '$1==\"yes\"{print $2; exit}'",
+        "  LC_ALL=C.UTF-8 nmcli -t -e no -f active,ssid dev wifi 2>/dev/null | sed -n 's/^yes://p' | head -n1",
         "else",
         "  echo off; echo Off",
         "fi"
@@ -151,7 +152,7 @@
       "stateCmd": { "sh": [
         "if rfkill list bluetooth | grep -q 'Soft blocked: no'; then",
         "  echo on",
-        "  command -v bluetoothctl >/dev/null 2>&1 && bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-",
+        "  command -v bluetoothctl >/dev/null 2>&1 && timeout 2 bluetoothctl devices Connected 2>/dev/null | head -n1 | cut -d' ' -f3-",
         "else",
         "  echo off; echo Off",
         "fi"

@@ -31,9 +31,13 @@ Rectangle {
         dir = full(still ? "./assets/parallax_backgrounds" : places[0])
     function all() {
         const out = [];
-        for (let i = 0; i < files.count; i++)
-            if (!files.isFolder(i))
-                out.push(String(files.get(i, "filePath")));
+        // parallax_generator leaves a preview and a depth map next to the layers
+        const extra = /\/(_[^\/]*|preview\.\w+)$/;
+        for (let i = 0; i < files.count; i++) {
+            const f = String(files.get(i, "filePath"));
+            if (!files.isFolder(i) && !extra.test(f))
+                out.push(f);
+        }
         const key = s => s.replace(/\d+/g, n => n.padStart(8, "0")).toLowerCase();
         return out.sort((a, b) => key(a) < key(b) ? -1 : 1);
     }

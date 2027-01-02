@@ -81,8 +81,16 @@ function remove(text, path, index) {
     return n ? cut(text, n.start, n.end) : text;
 }
 function permute(text, path, order) {
-    const kids = find(text, path).kids, parts = order.map(i => text.slice(kids[i].start, kids[i].end));
-    for (let i = kids.length - 1; i >= 0; i--) text = text.slice(0, kids[i].start) + parts[i] + text.slice(kids[i].end);
+    // [value][comma][comment], the comma stays where it was, the rest moves
+    const eol = at => { const e = text.indexOf("\n", at); return e < 0 ? text.length : e; };
+    const kids = find(text, path).kids, alone = kids.every((k, i) => !i || text.slice(kids[i - 1].end, k.start).indexOf("\n") >= 0);
+    const tails = kids.map(k => alone ? /^([ \t]*,)?([ \t]*\/\/[^\r\n]*)?/.exec(text.slice(k.end, eol(k.end))) : ["", "", ""]);
+    const own = tails.every((t, i) => t[2] || /^[ \t]*,?[ \t]*\r?$/.test(text.slice(kids[i].end, eol(kids[i].end))));
+    const parts = order.map(i => ({ value: text.slice(kids[i].start, kids[i].end), note: alone && own ? tails[i][2] || "" : "" }));
+    for (let i = kids.length - 1; i >= 0; i--) {
+        const comma = alone && own ? tails[i][1] || "" : "", stop = kids[i].end + (alone && own ? tails[i][0].length : 0);
+        text = text.slice(0, kids[i].start) + parts[i].value + comma + parts[i].note + text.slice(stop);
+    }
     return text;
 }
 function list(t, a, b, p) {
@@ -119,7 +127,8 @@ function put(text, path, val) {
     if (last && text.slice(up.start, up.end).indexOf("\n") < 0)
         return text.slice(0, last.end) + ", " + key + oneLine(val) + text.slice(last.end);
     const pad = padOf(text, up.start) + "  ";
-    return text.slice(0, up.start + 1) + "\n" + pad + key + pretty(val, pad) + (last ? "," : "\n" + padOf(text, up.start)) + text.slice(up.start + 1);
+    const at = up.start + 1 + /^(?:[ \t]*\/\/[^\r\n]*)?/.exec(text.slice(up.start + 1))[0].length;
+    return text.slice(0, at) + "\n" + pad + key + pretty(val, pad) + (last ? "," : "\n" + padOf(text, up.start)) + text.slice(at);
 }
 function drop(text, path) {
     const n = find(text, path);

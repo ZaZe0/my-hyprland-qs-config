@@ -13,7 +13,10 @@ exec 8<> <(:)
 nap() { read -r -t "$1" -u 8 _ 2>/dev/null; }
 
 tempf=""
-for f in /sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input; do [ -r "$f" ] && { tempf=$f; break; }; done
+for d in /sys/class/hwmon/hwmon*; do
+  name=""; read -r name 2>/dev/null < "$d/name"
+  case "$name" in coretemp|k10temp|zenpower) [ -r "$d/temp1_input" ] && { tempf=$d/temp1_input; break; } ;; esac
+done
 bat=""
 for b in /sys/class/power_supply/BAT*; do [ -d "$b" ] && { bat=$b; break; }; done
 
@@ -64,7 +67,13 @@ while :; do
   if [ -n "$bat" ]; then
     st=""; rd "$bat/status" st
     if [ "$st" = "Discharging" ]; then
-      pw=0; rd "$bat/power_now" pw
+      pw=0
+      if [ -r "$bat/power_now" ]; then rd "$bat/power_now" pw
+      elif [ -r "$bat/current_now" ]; then
+        # some batteries only know amps and volts
+        am=0; vo=0; rd "$bat/current_now" am; rd "$bat/voltage_now" vo
+        pw=$(( am / 1000 * (vo / 1000) ))
+      fi
       w=$(( pw / 100000 )); w="$(( w / 10 )).$(( w % 10 ))"
     fi
   fi

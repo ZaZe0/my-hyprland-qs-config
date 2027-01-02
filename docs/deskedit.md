@@ -122,5 +122,6 @@ Fewer layers than before? Check the `Layer` of the clock and the rest, they may 
 |---|---|
 | "The wallpaper doesn't answer" | start the wallpaper, check `wallpaper` in the settings |
 | a frame around nothing | the file is missing, look at `source` |
-| "settings.json was changed by another program" | close and open it again |
+| "settings.json was changed by another program" | `Reload` at the top takes the new file and drops your changes |
+| "can't write" | the file or its folder is read-only. Nothing is lost, fix it and save again |
 | saved something terrible | the old file is in `~/.config/backups/deskedit_<date>` |

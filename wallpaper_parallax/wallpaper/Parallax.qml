@@ -234,6 +234,17 @@ Item {
     function hasAt(c) {
         return !!c && c.atLayer !== undefined;
     }
+    // "screens": ["DP-1"] works in any module. no list = everywhere
+    property bool everywhere: false
+    readonly property string screenName: win && win.screen ? win.screen.name : ""
+    function isFor(c, name) {
+        const l = c ? c.screens : undefined;
+        return !Array.isArray(l) || !l.length || l.indexOf(name) >= 0;
+    }
+    function here(c) {
+        return everywhere || isFor(c, screenName);
+    }
+
     function placeOf(c) {
         return hasAt(c) ? num(c.atLayer, 0) : num(c ? c.afterLayer : undefined, 0);
     }
@@ -247,7 +258,7 @@ Item {
         const lo = Math.max(0, Math.min(layers.length - 1, Math.floor(follow)));
         const hi = Math.min(layers.length - 1, lo + 1);
         if (!hasDepth(lo) && !hasDepth(hi))
-            return (follow + 1) / layers.length;
+            return Math.min(1, (follow + 1) / layers.length);
         const t = Math.max(0, Math.min(1, follow - lo));
         return layerDepth(lo) * (1 - t) + layerDepth(hi) * t;
     }

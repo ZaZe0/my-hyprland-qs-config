@@ -119,7 +119,7 @@
   // right click menu
   // "cmd" runs a command, "action" is one of these:
   // poke, dance, sleep, wake, hop, flip, shatter, hide, restart, quit,
-  // mute, stopwatch, stoptimer, timer:25, say:text, travel / travel:left / travel:right
+  // mute, stopwatch, stoptimer, timer:25, timer:5:tea, say:text, travel / travel:left / travel:right
   "menu": [
     { "label": "󰓅 Performance", "cmd": "powerprofilesctl set performance" },
     { "label": "💗 Pet",    "action": "poke" },
@@ -151,7 +151,7 @@
     "think": false,                    // false = answers right away
     "maxTokens": 120,                  // the bubble is small, keep it short
     "temperature": 0.8,                // 0 = boring, 1+ = chaos
-    "history": 6,                      // how many messages it remembers while talking
+    "history": 6,                      // how many questions and answers it remembers while talking
     "toolSteps": 5,                    // tool calls per answer
 
     // saved next to pet.json, "" = don't save
@@ -193,14 +193,15 @@
     },
 
     // lets it see the screen (needs grim and a vision model)
-    // from the menu, by itself, or after onEvents
+    // in chat, by itself, or after onEvents. in the menu: { "label": "Look", "action": "look" }
     // goes only to your ollama, never saved to disk
     "look": {
       "enabled": false,
+      "inChat": true,                  // a screenshot with every message you send, false = only when it wants
       "scale": 0.5,                    // smaller = faster
       "quality": 70,                   // jpeg
       "onEvents": [],                  // "workspace", "music", "death", "throw", "run"...
-      "cooldownMs": 12000             // min pause between looks, ms
+      "cooldownMs": 120000            // min pause between looks, ms
     },
 
     "commentTracks": true,             // comments on new tracks

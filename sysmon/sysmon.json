@@ -83,16 +83,19 @@
 
   "update": {
     "intervalSec": 2,                // seconds
-    "historySec": 120,               // seconds of history on the graphs
-    "background": false,             // true = keep collecting when closed
-                                     // graphs are ready right away, costs a bit of cpu
     "nvidiaSmi": true                // false = never ask nvidia-smi
                                      // it only asks when the gpu is already awake, so sleep is safe
   },
 
+  // graphs, collected by sysmon-history.sh
+  "history": {
+    "seconds": 600,                  // how much to show, up to 3600
+    "stepSec": 5                     // same as SYSMON_HIST_STEP if you changed it
+  },
+
   "sensors": {
     "disk": "/",                     // which partition to show
-    "cpuTemp": "/sys/devices/platform/coretemp.0/hwmon/hwmon*/temp1_input"
+    "cpuTemp": ""                    // "" = find it. or a path to your own sensor
   },
 
   "header": {

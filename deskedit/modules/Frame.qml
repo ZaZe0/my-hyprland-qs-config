@@ -94,8 +94,9 @@ Item {
     }
     Rectangle {
         visible: fr.current
-        x: parent.width - width / 2 - 4
-        y: fr.topGrip ? 4 - height / 2 : parent.height - height / 2 - 4
+        // the dot stays on the screen even if the corner doesn't
+        x: Math.min(parent.width - width / 2 - 4, fr.rotation ? Infinity : fr.parent.width - fr.x - width)
+        y: fr.topGrip ? Math.max(4 - height / 2, -fr.y) : Math.min(parent.height - height / 2 - 4, fr.rotation ? Infinity : fr.parent.height - fr.y - height)
         width: 18
         height: 18
         radius: 9

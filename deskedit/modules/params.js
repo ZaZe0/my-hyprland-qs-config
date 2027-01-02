@@ -13,6 +13,7 @@ function names() {
         followLayer: "Move like layer",
         parallax: "Move with parallax",
         enabled: "On",
+        screens: "Only on screens",
         color: "Color",
         size: "Size",
         gap: "Gap",
@@ -116,8 +117,8 @@ function names() {
         gain: "Gain",
         animMs: "Smoothing, ms",
         colorMode: "Color mode",
-        colorLow: "Bass color",
-        colorHigh: "Highs color",
+        colorLow: "Left color",
+        colorHigh: "Right color",
         edgeOpacity: "Tip opacity",
         centerOpacity: "Base opacity",
         colorTop: "Top color",
@@ -392,8 +393,8 @@ function choices() {
             ["guitar", "guitar"]
         ],
         "bars.colorMode": [
-            ["frequency", "by frequency"],
-            ["height", "by height"]
+            ["frequency", "left to right"],
+            ["height", "bottom to top"]
         ],
         "guitar.direction": [
             ["inward", "from the edges"],
@@ -615,7 +616,7 @@ function limits() {
 }
 
 function extra(kind, w, h) {
-    const place = { zOffset: 0, followLayer: null, parallax: true }
+    const place = { zOffset: 0, followLayer: null, parallax: true, screens: [] }
     if (kind === "visualizer")
         return Object.assign({ style: "bars", "circle.x": Math.round(w / 2), "circle.y": Math.round(h / 2) }, place)
     if (kind === "parallax") return { pollMs: 33 }

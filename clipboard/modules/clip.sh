@@ -36,7 +36,7 @@ copy)
     if [ "$2" = P ]; then cat "$PINS/$3" > "$tmp"; else cliphist decode "$3" > "$tmp"; fi || exit 1
     [ -s "$tmp" ] || exit 1
     mime=$(file -b --mime-type "$tmp")
-    case "$mime" in image/*) ;; *) mime=text/plain ;; esac
+    case "$mime" in image/svg+xml) mime=text/plain ;; image/*) ;; *) mime=text/plain ;; esac
     wl-copy -t "$mime" < "$tmp"
     ;;
 pin)

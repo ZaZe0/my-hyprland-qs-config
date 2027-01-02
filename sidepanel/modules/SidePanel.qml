@@ -352,6 +352,7 @@ Scope {
     function recentlySet(kind) { return lastSet[kind] !== undefined && Date.now() - lastSet[kind] < 700 }
     property real micVolume: 0
     property real brightness: 0
+    property bool hasBacklight: true
     property var infoValues: ({})
     property string infoLine: ""
     property var player: null
@@ -664,12 +665,13 @@ Scope {
     }
     Process {
         id: briProc
-        command: ["brightnessctl", "-m"]
+        command: ["brightnessctl", "-c", "backlight", "-m"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (root.recentlySet("bri")) return
                 const f = text.trim().split(",")
                 const pct = f.length >= 4 ? parseInt(f[3]) : NaN
+                root.hasBacklight = isFinite(pct)
                 if (isFinite(pct)) root.brightness = pct / 100
             }
         }
@@ -714,7 +716,7 @@ Scope {
             if (p.mic !== undefined)
                 Quickshell.execDetached(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SOURCE@", p.mic.toFixed(2)])
             if (p.bri !== undefined)
-                Quickshell.execDetached(["brightnessctl", "-n2", "set", Math.round(p.bri * 100) + "%"])
+                Quickshell.execDetached(["brightnessctl", "-c", "backlight", "-n2", "set", Math.round(p.bri * 100) + "%"])
         }
     }
 
@@ -1077,7 +1079,7 @@ Scope {
                                             required property var modelData
                                             width: slidersCol.width
                                             readonly property string t: String(modelData.type || "").toLowerCase()
-                                            readonly property bool validType: t === "volume" || t === "mic" || t === "brightness" || t === "custom"
+                                            readonly property bool validType: t === "volume" || t === "mic" || t === "custom" || (t === "brightness" && root.hasBacklight)
 
                                             visible: validType
                                             height: !validType ? 0 : (t === "custom" ? cInner.height : 38)

@@ -188,6 +188,7 @@ PanelWindow {
     function leave() {
         if (leaving)
             return;
+        keys.forceActiveFocus();
         if (db.pending && !sure) {
             sure = true;
             note = "Unsaved changes. Once more to leave without them";
@@ -479,6 +480,13 @@ PanelWindow {
                     label: "↷"
                     enabled: db.redoList.length > 0
                     onClicked: db.redo()
+                }
+                Btn {
+                    visible: db.stale
+                    conf: theme
+                    label: "Reload"
+                    tint: theme.cDanger
+                    onClicked: db.reload()
                 }
                 Btn {
                     conf: theme

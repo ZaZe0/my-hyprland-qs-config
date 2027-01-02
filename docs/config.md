@@ -108,6 +108,7 @@ Layers count from 0, and 0 is the farthest.
 | `zOffset: 0.1` | a bit above its neighbours |
 | `parallax: false` | doesn't move |
 | `anchor` | what `x` and `y` mean: `top-left` or `center` of the thing |
+| `screens` | only on these monitors, `["DP-1"]`. No list = everywhere |
 
 ### Movement
 
@@ -161,6 +162,16 @@ Easier way: open [deskedit](deskedit.md), click `Wallpaper` and try them all, th
 Everything stops when the mouse stops. Only `drift` never rests, so it is the worst one for a battery.
 
 A layer can also have `speed` (drifts by itself), `depth` (0 to 1), `x`, `y`, `scale` and `opacity`.
+
+### Several monitors
+
+Everything shows up on every monitor. To keep something on one, add `screens` to the module, the copy or the widget:
+
+```json
+"player": { "screens": ["DP-1"] }
+```
+
+Names are in `hyprctl monitors`. Each visualizer is a `cava` and each lyrics block asks the server, so this saves some work too. A video plays its sound only on the first screen.
 
 ### Clock
 
@@ -242,7 +253,7 @@ The extras: `peaks` are little caps, `pulse` jumps on bass, `silence` hides it w
 
 `afterLayer` is the number of your closest layer, otherwise the hill in front covers the wave. `offsetY` is a bit more than `strength`, so parallax doesn't show a gap under it. Change these keys in your `bars`, don't replace the whole block.
 
-**Two colors:** `"colorMode": "frequency"` goes from `colorLow` to `colorHigh`, `"height"` from `colorBottom` to `colorTop`.
+**Two colors:** `"colorMode": "frequency"` goes from `colorLow` on the left to `colorHigh` on the right, `"height"` from `colorBottom` to `colorTop`.
 
 **Too bright:** lower `glow.opacity` first, then `bars.opacity`.
 
@@ -376,6 +387,8 @@ A preset alone does nothing, add its `id` to `items` with `row`, `col` and `span
 
 **No app column:** `"enabled": false` in `apps`.
 
+**Another terminal** for htop and friends: `"terminal": ["foot"]` in `apps`.
+
 **Sliders or player first:** change the order in `sections`.
 
 ## System panel
@@ -385,25 +398,20 @@ A preset alone does nothing, add its `id` to `items` with `row`, `col` and `span
 | section | what |
 |---|---|
 | `sections` | order, remove a name and it's gone |
-| `update` | how often, how long the graphs are |
+| `update` | how often |
+| `history` | how long the graphs are |
 | `sensors` | which disk and temperature file |
 | `header.buttons` | buttons at the top |
 | `procs` | how many processes, when they turn red |
 | `hints.show` | small explanations under the sections |
 
-**AMD processor:** find the sensor and put its path into `sensors.cpuTemp`:
+**No temperature?** Intel and AMD sensors are found by themselves. For something else put the path into `sensors.cpuTemp`, a star works for numbers that change after a reboot:
 
 ```sh
 grep . /sys/class/hwmon/hwmon*/name
 ```
 
-You need `k10temp`, the file is `temp1_input` in the same folder. Write it with a star, the number changes after a reboot:
-
-```json
-"cpuTemp": "/sys/module/k10temp/drivers/pci:k10temp/*/hwmon/hwmon*/temp1_input"
-```
-
-I have Intel, so I could not test this one.
+**Longer graphs:** `history.seconds`, up to 3600. They are collected by `sysmon-history.sh` from autostart.
 
 **One more button:**
 
@@ -462,5 +470,7 @@ I have Intel, so I could not test this one.
 **Not over fullscreen:** `alwaysOnTop` false.
 
 **It sleeps when nobody touches it:** `effects.sleepAfterMs`, 60000 is a minute.
+
+**Timer with a name:** `{ "label": "Tea", "action": "timer:5:tea" }` in `menu`.
 
 **What the AI can do:** `brain.autonomy.actions` is by itself, `brain.commands` is programs you can ask it to open. Nothing outside these lists. Screenshots are off, see `brain.look`.
